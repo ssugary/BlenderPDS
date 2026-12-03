@@ -8,63 +8,128 @@ O repositório é um monorepo com dois lados:
 
 | Lado | Onde | O quê |
 |---|---|---|
-| Backend | `framework/backend-starter` + `apps/design-editor/backend` | Framework (`dev.collab3d:collab3d-spring-boot-starter`) e a aplicação do editor |
-| Frontend | `framework/core` + `framework/react-kit` + `apps/design-editor/web` | Framework de colaboração 3D, componentes React e o app do editor |
+| Backend | `framework/backend-starter` + `apps/design-editor/backend` + `apps/chess/backend` | Framework (`dev.collab3d:collab3d-spring-boot-starter`) e as duas aplicações |
+| Frontend | `framework/core` + `framework/react-kit` + `apps/*/web` | Framework de colaboração 3D, componentes React e os apps |
 
 ## Requisitos
 
-- **Docker** rodando (o backend sobe Postgres 16 e Mailpit pelo `compose.yaml` da raiz).
-- **Java 21** (`java -version`; `JAVA_HOME` ou `PATH`).
-- **Node.js 22** (`node -v`; o projeto pede `^20.19` ou `>=22.12`).
+- **Docker** rodando (o `compose.yaml` da raiz sobe Postgres 16 e Mailpit).
+- **Java 21** (`java -version`; se você usa `JAVA_HOME`, aponte para o JDK 21).
+- **Node.js** `^20.19.0` ou `>=22.12.0` (`node -v`). Com nvm: `nvm use 22`. Um Node antigo
+  (14, 16) falha no `npm install` e no build.
+- **npm** (vem com o Node). Tudo é instalado da raiz: o repositório usa workspaces.
 
-## Rodando localmente
+## Rodando o projeto
 
-### Configuração (obrigatória)
+Há **dois apps** sobre o mesmo framework, cada um com seu backend e seu frontend:
 
-O Postgres do `compose.yaml` não tem senha embutida: ela vem de `POSTGRES_PASSWORD`.
-Copie o exemplo e escolha uma senha antes de subir qualquer coisa (o `spring-boot-docker-compose`
-e o CI usam a mesma variável):
+| App | Backend (API + WebSocket) | Frontend (Vite) | Workspace npm |
+|---|---|---|---|
+| Editor 3D | `http://localhost:8080` | `http://localhost:5173` | `blenderpds` |
+| Xadrez | `http://localhost:8081` | `http://localhost:5174` | `chess-web` |
+
+Você pode rodar um, o outro, ou os dois ao mesmo tempo (cada backend numa porta). Os dois
+usam o **mesmo Postgres** do `compose.yaml`.
+
+### 1. Defina a senha do Postgres (uma vez)
+
+O Compose não tem senha embutida: ela vem de `POSTGRES_PASSWORD`.
 
 ```bash
 cp .env.example .env
-# edite .env e defina POSTGRES_PASSWORD=...
+# edite .env e defina POSTGRES_PASSWORD=... (qualquer senha local)
 ```
 
-O `.env` é ignorado pelo git; o `.env.example` é versionado. Sem a variável, o Compose
-recusa subir (`POSTGRES_PASSWORD is required`) — isso é intencional.
+Sem essa variável o Compose recusa subir (`POSTGRES_PASSWORD is required`) — é intencional.
+O `.env` é ignorado pelo git; o `.env.example` é versionado.
 
-### Backend
-
-O backend é multi-módulo: o app depende do `collab3d-spring-boot-starter`. Há dois caminhos:
+### 2. Instale as dependências do frontend (uma vez)
 
 ```bash
-# Opção A (direto, sem instalar nada no ~/.m2 antes):
-./mvnw -pl apps/design-editor/backend spring-boot:run
+npm install        # na raiz: instala todos os workspaces
+```
 
-# Opção B (instala o framework e depois roda o app):
+### 3. Instale o framework no Maven local (uma vez, e de novo após mexer no framework)
+
+```bash
 ./mvnw -q -DskipTests install -pl framework/backend-starter -am
-./mvnw -pl apps/design-editor/backend spring-boot:run
 ```
 
-Na primeira execução, o Spring Boot Docker Compose sobe o Postgres e o Mailpit. A API fica em
-`http://localhost:8080` e a caixa de e-mail de desenvolvimento em `http://localhost:8025`.
+Os apps dependem de `dev.collab3d:collab3d-spring-boot-starter`; sem esse passo o
+`spring-boot:run` falha com *"Could not resolve dependencies"*.
 
-### Frontend
+### 4. Suba o backend do app que você quer usar
+
+Abra um terminal e deixe rodando:
 
 ```bash
-npm install                       # na raiz: instala todos os workspaces
-npm run dev -w blenderpds         # http://localhost:5173
+# Editor 3D — API em http://localhost:8080
+./mvnw -pl apps/design-editor/backend spring-boot:run
+
+# Xadrez — API em http://localhost:8081
+./mvnw -pl apps/chess/backend spring-boot:run
 ```
 
-O Vite faz proxy de `/api` e `/ws` para `http://localhost:8080` (ou `BACKEND_URL`), então o
-navegador enxerga uma origem só — é isso que mantém o cookie de sessão válido também no upgrade
-do WebSocket.
+Na primeira subida o **Spring Boot Docker Compose** inicia o Postgres e o Mailpit sozinho;
+não é preciso `docker compose up`. (Se preferir subir na mão, `docker compose up -d` também
+funciona.) O banco fica no volume `blenderpds-data`.
 
-### Primeiro acesso
+> Os dois backends podem rodar juntos (portas diferentes), mas o **editor** está com
+> `spring.jpa.hibernate.ddl-auto=create-drop`: cada subida dele recria o schema. Para testar
+> o xadrez, prefira deixar só o backend do xadrez no ar.
 
-Crie a conta na tela de cadastro. O login só libera depois da confirmação de e-mail: abra o
-Mailpit em `http://localhost:8025`, clique no link e volte ao app. O modo **Offline** do lobby
-abre o editor sem sessão (as edições ficam só naquele navegador).
+### 5. Suba o frontend (outro terminal)
+
+```bash
+# Editor 3D — http://localhost:5173
+npm run dev -w blenderpds
+
+# Xadrez — http://localhost:5174
+npm run dev -w chess-web
+```
+
+Cada Vite faz proxy de `/api` e `/ws` para o backend correspondente (editor → `8080`,
+xadrez → `8081`; dá para sobrescrever com `BACKEND_URL` / `CHESS_BACKEND_URL`). O navegador
+enxerga uma origem só, e é isso que mantém o cookie de sessão válido também no upgrade do
+WebSocket.
+
+**Resumo:** um terminal com o backend, outro com o frontend, depois abra a URL do Vite.
+
+### 6. Primeiro acesso
+
+**Editor 3D**
+
+1. Abra `http://localhost:5173` e crie a conta na tela de cadastro.
+2. O login só libera depois da confirmação de e-mail: abra o Mailpit em
+   `http://localhost:8025`, clique no link e volte ao app.
+3. O modo **Offline** do lobby abre o editor sem sessão (as edições ficam só naquele navegador).
+
+**Xadrez**
+
+1. Abra `http://localhost:5174` e entre (ou crie a conta e confirme no Mailpit).
+2. Quem cria a partida joga de **brancas** e recebe um código de sala.
+3. O outro jogador entra com esse código e joga de **negras**. Para testar sozinho, use uma
+   janela anônima (ou outro navegador) com uma segunda conta: a partida exige dois usuários.
+4. A partida termina por xeque-mate, afogamento ou desistência; o resultado é derivado do log.
+
+### Parar e limpar
+
+`Ctrl+C` nos dois terminais encerra backend e frontend. Para apagar o banco e começar do zero:
+
+```bash
+docker compose down -v        # cuidado: apaga o volume blenderpds-data
+```
+
+### Se algo der errado
+
+| Sintoma | Causa provável | O que fazer |
+|---|---|---|
+| `POSTGRES_PASSWORD is required` | `.env` ausente ou sem a variável | refaça o passo 1 |
+| `Could not resolve dependencies ... collab3d-spring-boot-starter` | framework não instalado no `~/.m2` | rode o passo 3 |
+| `npm install` ou `tsc` falhando com sintaxe estranha | Node antigo | `node -v` precisa ser `^20.19` ou `>=22.12` |
+| `Port 8080 is already in use` / `Port 5173 ...` | outro processo na porta | encerre-o ou rode o Vite com `--port 5175` |
+| Cadastro feito, login recusado | e-mail não confirmado | abra o Mailpit em `http://localhost:8025` |
+| Xadrez não encontra a sala | código errado ou sala encerrada | copie o código exibido ao host; partida encerrada não aceita ninguém |
 
 ## Estrutura
 
@@ -74,11 +139,15 @@ abre o editor sem sessão (as edições ficam só naquele navegador).
 │   ├── backend-starter/     # framework Java: usuários, salas, WS, sequenciador, SPI
 │   ├── core/                # @collab3d/core: CRDT, sync, presença, cena, createCollabApp
 │   └── react-kit/           # @collab3d/react-kit: lobby, social, chat, toast
-├── apps/design-editor/
-│   ├── backend/             # aplicação Spring Boot + os kinds do editor
-│   └── web/                 # app React/three.js (workspace npm `blenderpds`)
+├── apps/
+│   ├── design-editor/
+│   │   ├── backend/         # aplicação Spring Boot + os kinds do editor (porta 8080)
+│   │   └── web/             # app React/three.js (workspace npm `blenderpds`, porta 5173)
+│   └── chess/               # instância 2: xadrez autoritativo (app-type=chess)
+│       ├── backend/         # backend Spring Boot + admissão/reducer do tabuleiro (8081)
+│       └── web/             # app React/three do tabuleiro (workspace npm `chess-web`, 5174)
 ├── contracts/design-editor/ # casos de contrato de kind (JUnit + Vitest)
-├── docs/                    # arquitetura versionada, notas de refatoração, protocolo
+├── docs/                    # arquitetura versionada, notas de refatoração, protocolo, UML
 └── compose.yaml             # Postgres + Mailpit
 ```
 
@@ -90,6 +159,7 @@ Frontend (da raiz):
 npm run build -w @collab3d/core
 npm run build -w @collab3d/react-kit
 npm run build -w blenderpds
+npm run build -w chess-web         # ou: npm run typecheck -w chess-web
 npm test -w @collab3d/core
 npm test -w blenderpds
 npm run check-boundaries          # framework não importa apps (madge)
@@ -98,7 +168,8 @@ npm run check-boundaries          # framework não importa apps (madge)
 Backend (da raiz, com Docker ativo):
 
 ```bash
-./mvnw test
+./mvnw test                                     # suíte inteira
+./mvnw -pl apps/chess/backend -am test          # só o backend do xadrez
 ```
 
 ## API e protocolo
