@@ -15,6 +15,7 @@ interface BoardViewProps
     replica: ReplicaSession;
     session: Session;
     mySide: Side;
+    code: string;
     onLeave: () => void;
 }
 
@@ -39,7 +40,7 @@ const describeError = (code: string): string =>
  * add by hand: it validates before sending, and it rolls back what the server never
  * acknowledged.
  */
-export function BoardView({ replica, session, mySide, onLeave }: BoardViewProps)
+export function BoardView({ replica, session, mySide, code, onLeave }: BoardViewProps)
 {
     const containerRef = useRef<HTMLDivElement>(null);
     const projectorRef = useRef<BoardProjector | null>(null);
@@ -58,9 +59,19 @@ export function BoardView({ replica, session, mySide, onLeave }: BoardViewProps)
     /** A click on a square: extend a move, start one, or clear the selection. */
     const clickSquare = useCallback((square: number) =>
     {
-        const current = gameRef.current;
+        // Read the log, not the last render: a second click before React re-renders
+        // must not resend the move that just flipped the turn. That duplicate used to
+        // reach the server and come back as NOT_YOUR_TURN.
+        const current = replay(replica.all).game;
         if (current.result !== null)
             return;
+
+        if (current.sideToMove !== mySide)
+        {
+            setSelected(null);
+            selectedRef.current = null;
+            return;
+        }
 
         const selection = selectedRef.current;
         if (selection !== null && legalTargets(current, selection).includes(square))
@@ -70,19 +81,31 @@ export function BoardView({ replica, session, mySide, onLeave }: BoardViewProps)
                 from: coordinate(selection),
                 to: coordinate(square)
             });
+            // Keep the refs in step with the log immediately; state updates are async.
+            selectedRef.current = null;
+            gameRef.current = replay(replica.all).game;
             setSelected(null);
+            setNotice('');
             return;
         }
 
         const piece = current.squares[square];
         const mine = piece !== '' && piece[0] === mySide;
+        selectedRef.current = mine ? square : null;
         setSelected(mine ? square : null);
     }, [replica, mySide]);
 
     // Everything that is not a new game state: subscribe to the log, redraw on change.
     useEffect(() =>
     {
-        const unsubscribe = replica.onChange(() => setGame(replay(replica.all).game));
+        const unsubscribe = replica.onChange((reset) =>
+        {
+            setGame(replay(replica.all).game);
+            // A real log advance means the refusal is history. A rollback (`reset`)
+            // is the refusal itself, so it must keep the message visible.
+            if (!reset)
+                setNotice('');
+        });
         return unsubscribe;
     }, [replica]);
 
@@ -95,10 +118,18 @@ export function BoardView({ replica, session, mySide, onLeave }: BoardViewProps)
             {
                 setGame(replay(replica.all).game);
                 setSelected(null);
+                selectedRef.current = null;
             }
+
+            // A refusal can also mean this replica missed a relay. Ask the server for
+            // what is missing, so the turn heals without a page reload.
+            session.transport.send({
+                type: 'sync_hello',
+                vv: replica.log.versionVector()
+            });
         });
         return unsubscribe;
-    }, [replica]);
+    }, [replica, session]);
 
     // The 3D app is built once per replica/session and disposed on unmount (StrictMode
     // mounts twice in development, and a second loop would double every frame).
@@ -120,7 +151,12 @@ export function BoardView({ replica, session, mySide, onLeave }: BoardViewProps)
                     type: 'sync_ack',
                     validate: (payload) => typeof payload?.siteId === 'string' && Number.isInteger(payload?.lamport),
                     handle: (payload: { siteId: string; lamport: number }) =>
-                        replica.confirm(payload.siteId, payload.lamport)
+                    {
+                        replica.confirm(payload.siteId, payload.lamport);
+                        // A stored move means the previous refusal is no longer the
+                        // state of the game; do not leave a stale error on screen.
+                        setNotice('');
+                    }
                 },
                 {
                     type: 'error',
@@ -206,6 +242,9 @@ export function BoardView({ replica, session, mySide, onLeave }: BoardViewProps)
                     <div style={{ fontSize: 18, fontWeight: 'bold' }}>{turnLabel}</div>
                     <div style={{ color: '#9a9aa6', fontSize: 13 }}>
                         Você joga com as {mySide === 'w' ? 'brancas' : 'negras'}
+                    </div>
+                    <div style={{ fontSize: 13 }}>
+                        Código da sala: <strong style={{ userSelect: 'all' }}>{code}</strong>
                     </div>
                     {notice !== '' && <div style={{ color: '#ff9b9b', fontSize: 13 }}>{notice}</div>}
                     <div style={{ display: 'flex', gap: 8, marginTop: 6 }}>

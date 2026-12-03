@@ -34,7 +34,8 @@ public class MoveKindValidator implements OperationKindValidator {
         }
     }
 
-    private boolean square(String value) {
+    private boolean square(String value) 
+    {
         return value != null
                 && value.length() == 2
                 && value.charAt(0) >= 'a' && value.charAt(0) <= 'h'

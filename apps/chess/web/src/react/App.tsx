@@ -127,7 +127,7 @@ export function App()
     if (phase === 'game' && match && session && replica && user)
     {
         const mySide: Side = user.id === match.hostId ? 'w' : 'b';
-        return <BoardView replica={replica} session={session} mySide={mySide} onLeave={leave} />;
+        return <BoardView replica={replica} session={session} mySide={mySide} code={match.code} onLeave={leave} />;
     }
 
     return (
@@ -176,10 +176,6 @@ export function App()
                         Entrar na partida
                     </button>
                 </div>
-            )}
-
-            {match && phase === 'game' && (
-                <p style={hintStyle}>Sala {match.code}</p>
             )}
 
             {error !== '' && <p style={{ ...hintStyle, color: '#ff9b9b' }}>{error}</p>}

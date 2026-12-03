@@ -6,6 +6,7 @@ import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -17,11 +18,20 @@ import org.springframework.data.repository.query.Param;
  */
 public interface SessionRepository extends JpaRepository<Session, Long> {
 
+    /**
+     * The DTO reads the host nickname, so the host has to come with the room: the
+     * controller converts after the transaction closes (open-in-view is off).
+     */
+    @EntityGraph(attributePaths = "host")
+    Optional<Session> findById(Long id);
+
+    @EntityGraph(attributePaths = "host")
     Optional<Session> findByCode(String code);
 
     boolean existsByCode(String code);
 
     /** The host's still-open session (at most one per host). */
+    @EntityGraph(attributePaths = "host")
     Optional<Session> findFirstByHostIdAndStatusNot(Long hostId, SessionStatus status);
 
     /** Open rooms of the friends, with the host already loaded (the list shows the nickname). */
