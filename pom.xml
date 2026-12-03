@@ -22,6 +22,7 @@
 	<modules>
 		<module>framework/backend-starter</module>
 		<module>apps/design-editor/backend</module>
+		<module>apps/chess/backend</module>
 	</modules>
 
 	<properties>
