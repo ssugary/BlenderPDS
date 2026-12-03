@@ -15,9 +15,16 @@ O repositório é um monorepo com dois lados:
 
 - **Docker** rodando (o `compose.yaml` da raiz sobe Postgres 16 e Mailpit).
 - **Java 21** (`java -version`; se você usa `JAVA_HOME`, aponte para o JDK 21).
-- **Node.js** `^20.19.0` ou `>=22.12.0` (`node -v`). Com nvm: `nvm use 22`. Um Node antigo
-  (14, 16) falha no `npm install` e no build.
-- **npm** (vem com o Node). Tudo é instalado da raiz: o repositório usa workspaces.
+- **Node.js** `^20.19.0` ou `>=22.12.0` (`node -v`), com o npm que vem junto (**npm 7 ou
+  mais novo**) — os comandos usam workspaces (`-w`), e o npm 6 não os conhece.
+- Confira os dois antes de qualquer coisa: `node -v && npm -v` (esperado, por exemplo,
+  `v24.21.0` e `11.x`).
+- Com **nvm**: `nvm use 24` no terminal onde você vai rodar os comandos.
+
+> **Node 14/npm 6 é o erro mais comum aqui.** Com ele, `npm run dev -w chess-web` falha com
+> `npm ERR! missing script: dev`: o `-w` é ignorado e o npm procura `dev` no `package.json`
+> da raiz, que não tem esse script. Rode `nvm use 24` e repita. Para não precisar repetir em
+> cada terminal novo: `nvm alias default 24`.
 
 ## Rodando o projeto
 
@@ -46,6 +53,7 @@ O `.env` é ignorado pelo git; o `.env.example` é versionado.
 ### 2. Instale as dependências do frontend (uma vez)
 
 ```bash
+node -v && npm -v  # confirme Node 20.19+/22.12+ e npm 7+ antes de instalar
 npm install        # na raiz: instala todos os workspaces
 ```
 
@@ -126,6 +134,8 @@ docker compose down -v        # cuidado: apaga o volume blenderpds-data
 |---|---|---|
 | `POSTGRES_PASSWORD is required` | `.env` ausente ou sem a variável | refaça o passo 1 |
 | `Could not resolve dependencies ... collab3d-spring-boot-starter` | framework não instalado no `~/.m2` | rode o passo 3 |
+| `npm ERR! missing script: dev` ao rodar `npm run dev -w ...` | Node 14/npm 6: sem workspaces, o `-w` é ignorado e o script é procurado na raiz | `nvm use 24` no mesmo terminal; confirme com `node -v` (v24) e `npm -v` (11.x) |
+| `sh: 1: vite: not found` ao subir o Vite | o `npm install` anterior rodou no npm 6 e instalou só as dependências da raiz | `nvm use 24 && npm install` de novo (as dependências dos workspaces entram na hora) |
 | `npm install` ou `tsc` falhando com sintaxe estranha | Node antigo | `node -v` precisa ser `^20.19` ou `>=22.12` |
 | `Port 8080 is already in use` / `Port 5173 ...` | outro processo na porta | encerre-o ou rode o Vite com `--port 5175` |
 | Cadastro feito, login recusado | e-mail não confirmado | abra o Mailpit em `http://localhost:8025` |
