@@ -3,6 +3,7 @@ package dev.collab3d.ws;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.collab3d.autoconfigure.Collab3dProperties;
+import dev.collab3d.spi.JoinMode;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,8 @@ class TokenBucketRateLimitPolicyTest {
 
     private TokenBucketRateLimitPolicy policy(int perSecond, Map<String, Integer> perType) {
         Collab3dProperties properties = new Collab3dProperties("design",
-                new Collab3dProperties.Session(4),
+                new Collab3dProperties.Session(4,
+                        new Collab3dProperties.Session.Join(JoinMode.FRIEND, List.of())),
                 new Collab3dProperties.Sync(200, 1000, 100, 7000),
                 new Collab3dProperties.Snapshot(1_000_000),
                 new Collab3dProperties.Ws(List.of(), 500),

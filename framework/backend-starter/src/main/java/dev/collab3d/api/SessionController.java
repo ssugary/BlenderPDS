@@ -8,6 +8,7 @@ import dev.collab3d.model.Session;
 import dev.collab3d.security.ActorResolver;
 import dev.collab3d.session.SessionService;
 import dev.collab3d.spi.Actor;
+import dev.collab3d.spi.JoinRequest;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -106,7 +107,7 @@ public class SessionController {
     public ResponseEntity<SessionDto> join(@PathVariable Long id,
                                            @RequestBody(required = false) SessionJoinDto body) {
         Long actorId = actingUser(body);
-        return ResponseEntity.ok(toDto(sessionService.joinSession(id, actorId)));
+        return ResponseEntity.ok(toDto(sessionService.joinSession(id, actorId, joinRequestOf(body))));
     }
 
     /** Leaves the room. Frees the seat; if nobody is connected anymore, back to WAITING. */
@@ -153,6 +154,16 @@ public class SessionController {
                         .contentType(MediaType.APPLICATION_JSON)
                         .body(snapshot))
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
+     * What the joiner brought: the short code, when the client sends one. In a
+     * {@code code}-mode deployment it is what lets a non-friend in; the service refuses
+     * a code that is not this room's.
+     */
+    private JoinRequest joinRequestOf(SessionJoinDto body) {
+        String code = body == null ? null : body.code();
+        return code == null || code.isBlank() ? JoinRequest.none() : JoinRequest.withCode(code.trim());
     }
 
     private Long actingUser(SessionJoinDto body) {

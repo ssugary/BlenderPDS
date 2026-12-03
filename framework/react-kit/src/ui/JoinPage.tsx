@@ -51,8 +51,10 @@ export function JoinPage()
 
         try
         {
-            await joinSession(session.id);
-            const transport = new WebSocketTransport(WebSocketTransport.urlFor(session.id));
+            // The code is sent along so a deployment whose join rule requires it can let a
+            // non-friend in through the handshake too (mode=friend ignores it).
+            await joinSession(session.id, code.trim());
+            const transport = new WebSocketTransport(WebSocketTransport.urlFor(session.id, code));
             onStart({ role: 'guest', transport, sessionId: session.id, userId: user.id });
         }
         catch (problem)

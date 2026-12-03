@@ -3,6 +3,7 @@ package dev.collab3d.session;
 import dev.collab3d.model.Session;
 import dev.collab3d.model.SessionOperation;
 import dev.collab3d.model.SessionParticipant;
+import dev.collab3d.spi.JoinRequest;
 import dev.collab3d.spi.SnapshotEnvelope;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +58,18 @@ public interface SessionService {
     Session joinSession(Long sessionId, Long userId);
 
     /**
+     * The same join, with what the joiner brought to the decision: the short code they
+     * typed and whether they came through an invite. {@link JoinRequest#none()} means
+     * "only the authenticated session", which is all the friend rule needs.
+     *
+     * @throws EntityNotFoundException if the session or the user does not exist
+     * @throws AccessDeniedException   if the join rule refuses the user, or the presented
+     *                                 code is not the room's
+     * @throws IllegalStateException   if the session is ended or full
+     */
+    Session joinSession(Long sessionId, Long userId, JoinRequest joinRequest);
+
+    /**
      * The WebSocket handshake gate: runs everything from {@link #joinSession} AND marks
      * the participant as connected, all under the session row lock — that is what stops
      * two simultaneous handshakes from blowing past the cap.
@@ -66,6 +79,10 @@ public interface SessionService {
      * @throws IllegalStateException   if the session is ended or full
      */
     SessionParticipant connectParticipant(Long sessionId, Long userId);
+
+    /** The handshake gate with what the socket brought: see
+     * {@link #joinSession(Long, Long, JoinRequest)}. */
+    SessionParticipant connectParticipant(Long sessionId, Long userId, JoinRequest joinRequest);
 
     /**
      * Marks the participant as disconnected and, once nobody is connected anymore, the

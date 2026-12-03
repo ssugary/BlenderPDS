@@ -48,13 +48,21 @@ export class WebSocketTransport implements Transport
         this.open();
     }
 
-    /** Session socket for the backend, on the same origin (the Vite proxy forwards /ws in dev). */
-    public static urlFor(sessionId: number): string
+    /**
+     * Session socket for the backend, on the same origin (the Vite proxy forwards /ws in dev).
+     *
+     * `code` is the room's short code the joiner typed. It is only needed by a deployment
+     * whose join rule requires it (collab3d.session.join.mode=code); the server re-checks
+     * it on the upgrade, so the REST join cannot be the only door that checked.
+     */
+    public static urlFor(sessionId: number, code?: string | null): string
     {
         const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
         // No identity in the URL: the session cookie sent with the upgrade is what
         // authenticates it, and the server takes the user from there.
-        return `${protocol}//${window.location.host}/ws/sessions/${sessionId}`;
+        const typed = code?.trim();
+        const query = typed ? `?code=${encodeURIComponent(typed)}` : '';
+        return `${protocol}//${window.location.host}/ws/sessions/${sessionId}${query}`;
     }
 
     public send(data: any): void

@@ -281,9 +281,17 @@ export async function getSessionByCode(code: string): Promise<ApiSession>
     return request<ApiSession>(`/sessions/code/${encodeURIComponent(code.trim())}`);
 }
 
-export async function joinSession(sessionId: number): Promise<ApiSession>
+/**
+ * Joins the room. `code` is what the joiner typed: a deployment whose join rule requires
+ * it (collab3d.session.join.mode=code) refuses a join that arrives without it.
+ */
+export async function joinSession(sessionId: number, code?: string | null): Promise<ApiSession>
 {
-    return request<ApiSession>(`/sessions/${sessionId}/join`, { method: 'POST', body: JSON.stringify({}) });
+    const typed = code?.trim();
+    return request<ApiSession>(`/sessions/${sessionId}/join`, {
+        method: 'POST',
+        body: JSON.stringify(typed ? { code: typed } : {})
+    });
 }
 
 export async function leaveSession(sessionId: number): Promise<void>

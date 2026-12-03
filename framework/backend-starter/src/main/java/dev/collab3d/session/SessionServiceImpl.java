@@ -133,13 +133,25 @@ public class SessionServiceImpl implements SessionService {
     }
 
     // saves the session on the database
+    /**
+     * Shorthand for a caller with nothing to prove. It stays here instead of being a
+     * {@code default} method on the interface: a default method is invoked on the target,
+     * so the transactional proxy would be skipped and the repositories would run outside a
+     * transaction.
+     */
     @Override
     @Transactional
     public Session joinSession(Long sessionId, Long userId) {
+        return joinSession(sessionId, userId, JoinRequest.none());
+    }
+
+    @Override
+    @Transactional
+    public Session joinSession(Long sessionId, Long userId, JoinRequest joinRequest) {
         // Lock: two simultaneous joins cannot both see the room as having a free seat.
         Session session = findSessionForUpdateOrThrow(sessionId);
         User user = findUserOrThrow(userId);
-        assertJoinable(session, user.getId(), false);
+        assertJoinable(session, user.getId(), joinRequest, false);
 
         SessionParticipant participant = participantRepository.findBySessionIdAndUserId(sessionId, userId)
                 .orElseGet(SessionParticipant::new);
@@ -164,9 +176,15 @@ public class SessionServiceImpl implements SessionService {
     @Override
     @Transactional
     public SessionParticipant connectParticipant(Long sessionId, Long userId) {
+        return connectParticipant(sessionId, userId, JoinRequest.none());
+    }
+
+    @Override
+    @Transactional
+    public SessionParticipant connectParticipant(Long sessionId, Long userId, JoinRequest joinRequest) {
         Session session = findSessionForUpdateOrThrow(sessionId);
         User user = findUserOrThrow(userId);
-        assertJoinable(session, user.getId(), true);
+        assertJoinable(session, user.getId(), joinRequest, true);
 
         SessionParticipant participant = participantRepository.findBySessionIdAndUserId(sessionId, userId)
                 .orElseGet(SessionParticipant::new);
@@ -427,8 +445,15 @@ public class SessionServiceImpl implements SessionService {
      *
      * <p>All policies that serve this app type must approve; the first denial wins and
      * carries the HTTP status that maps back to the pre-refactor exception (404/403/409).
+     *
+     * <p>A presented code is verified here, before the policies: the code belongs to the
+     * room (it is what {@code GET /sessions/code/{code}} looks up), so a wrong one is
+     * refused in every mode. The policy decides whether a code is <em>required</em>.
      */
-    private void assertJoinable(Session session, Long userId, boolean checkCapacity) {
+    private void assertJoinable(Session session, Long userId, JoinRequest joinRequest, boolean checkCapacity) {
+        JoinRequest request = joinRequest == null ? JoinRequest.none() : joinRequest;
+        verifyCode(session, request);
+
         SessionContext ctx = contextFactory.sessionContext(session.getId());
         Actor joiner = contextFactory.actor(userId);
 
@@ -436,7 +461,7 @@ public class SessionServiceImpl implements SessionService {
             if (!policy.supports(ctx.appType())) {
                 continue;
             }
-            JoinDecision decision = policy.decide(ctx, joiner, JoinRequest.none());
+            JoinDecision decision = policy.decide(ctx, joiner, request);
             if (!decision.allowed()) {
                 throw denial(decision);
             }
@@ -449,6 +474,17 @@ public class SessionServiceImpl implements SessionService {
             if (others >= max) {
                 throw new IllegalStateException("Sessão cheia (" + max + " participantes)");
             }
+        }
+    }
+
+    /** A code that was presented must be this room's; nothing presented means nothing to check. */
+    private void verifyCode(Session session, JoinRequest request) {
+        String presented = request.codeUsed();
+        if (presented == null || presented.isBlank()) {
+            return;
+        }
+        if (!presented.trim().equalsIgnoreCase(session.getCode())) {
+            throw new AccessDeniedException("Código da sessão inválido");
         }
     }
 

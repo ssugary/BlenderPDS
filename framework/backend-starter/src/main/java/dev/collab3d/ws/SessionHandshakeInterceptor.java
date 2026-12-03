@@ -2,6 +2,7 @@ package dev.collab3d.ws;
 
 import dev.collab3d.security.AppUserDetails;
 import dev.collab3d.session.SessionService;
+import dev.collab3d.spi.JoinRequest;
 import jakarta.persistence.EntityNotFoundException;
 import java.net.URI;
 import java.security.Principal;
@@ -64,8 +65,14 @@ public class SessionHandshakeInterceptor implements HandshakeInterceptor {
             return false;
         }
 
+        // The code is optional and only matters in a deployment whose join mode requires
+        // it; a code that is not this room's is refused by the service, like a wrong one
+        // on the REST door.
+        String code = parseCode(request.getURI());
+        JoinRequest joinRequest = code == null ? JoinRequest.none() : JoinRequest.withCode(code);
+
         try {
-            sessionService.connectParticipant(sessionId, userId);
+            sessionService.connectParticipant(sessionId, userId, joinRequest);
         } catch (EntityNotFoundException ex) {
             response.setStatusCode(HttpStatus.NOT_FOUND);
             return false;
@@ -123,6 +130,11 @@ public class SessionHandshakeInterceptor implements HandshakeInterceptor {
             raw = raw.substring(0, slash);
         }
         return parseLong(raw);
+    }
+
+    private String parseCode(URI uri) {
+        String raw = UriComponentsBuilder.fromUri(uri).build().getQueryParams().getFirst("code");
+        return raw == null || raw.isBlank() ? null : raw.trim();
     }
 
     private Long parseUserId(URI uri) {

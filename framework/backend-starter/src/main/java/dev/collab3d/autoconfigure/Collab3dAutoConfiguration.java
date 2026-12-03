@@ -8,8 +8,8 @@ import dev.collab3d.spi.SessionVisibilityPolicy;
 import dev.collab3d.spi.SnapshotPolicy;
 import dev.collab3d.spi.defaults.AdmitAllPolicy;
 import dev.collab3d.spi.defaults.AlwaysVisiblePolicy;
+import dev.collab3d.spi.defaults.ConfigurableJoinPolicy;
 import dev.collab3d.spi.defaults.FixedCapacityPolicy;
-import dev.collab3d.spi.defaults.HostFriendJoinPolicy;
 import dev.collab3d.spi.defaults.HostOnlySnapshotPolicy;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -71,10 +71,15 @@ public class Collab3dAutoConfiguration {
         return new FixedCapacityPolicy(properties.session().maxParticipants());
     }
 
+    /**
+     * The default join rule, chosen by {@code collab3d.session.join.mode}: an application
+     * changes who may enter through properties, not by writing a policy bean.
+     */
     @Bean
     @ConditionalOnMissingBean(SessionJoinPolicy.class)
-    SessionJoinPolicy sessionJoinPolicy(UserRepository userRepository) {
-        return new HostFriendJoinPolicy(userRepository);
+    SessionJoinPolicy sessionJoinPolicy(Collab3dProperties properties, UserRepository userRepository) {
+        Collab3dProperties.Session.Join join = properties.session().join();
+        return new ConfigurableJoinPolicy(join.mode(), join.allowedUserIds(), userRepository);
     }
 
     @Bean

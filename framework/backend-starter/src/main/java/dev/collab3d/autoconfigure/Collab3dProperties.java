@@ -1,5 +1,6 @@
 package dev.collab3d.autoconfigure;
 
+import dev.collab3d.spi.JoinMode;
 import java.util.List;
 import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -27,7 +28,20 @@ public record Collab3dProperties(
         @DefaultValue RateLimit rateLimit) {
 
     /** Rooms of up to {@code maxParticipants} people, the same cap the CRDT copes with. */
-    public record Session(@DefaultValue("4") int maxParticipants) {
+    public record Session(@DefaultValue("4") int maxParticipants, @DefaultValue Join join) {
+
+        /**
+         * HS5 as configuration: the rule a room applies before letting somebody in, and
+         * the list it consults. An application writes a {@link dev.collab3d.spi.SessionJoinPolicy}
+         * bean only when none of these four modes is what it needs.
+         */
+        public record Join(@DefaultValue("friend") JoinMode mode,
+                           @DefaultValue List<Long> allowedUserIds) {
+
+            public Join {
+                allowedUserIds = allowedUserIds == null ? List.of() : List.copyOf(allowedUserIds);
+            }
+        }
     }
 
     /** Catch-up and batch limits, shared with the client's {@code SyncEngine}. */
