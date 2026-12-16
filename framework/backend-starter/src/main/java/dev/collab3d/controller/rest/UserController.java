@@ -4,6 +4,8 @@ import dev.collab3d.dto.FriendRequestCreateDto;
 import dev.collab3d.dto.FriendRequestDto;
 import dev.collab3d.dto.PublicUserDto;
 import dev.collab3d.dto.UserDto;
+import dev.collab3d.model.FriendRequest;
+import dev.collab3d.model.User;
 import dev.collab3d.security.ActorResolver;
 import dev.collab3d.service.user.UserService;
 import jakarta.validation.Valid;
@@ -91,7 +93,7 @@ public class UserController {
     @PutMapping("/{id}")
     @PreAuthorize("@authz.isSelf(#id)")
     public ResponseEntity<UserDto> update(@PathVariable Long id, @Valid @RequestBody UserDto body) {
-        var existing = userService.getById(id).orElse(null);
+        User existing = userService.getById(id).orElse(null);
         if (existing == null) {
             return ResponseEntity.notFound().build();
         }
@@ -184,7 +186,7 @@ public class UserController {
     @PreAuthorize("@authz.isSelf(#id)")
     public ResponseEntity<PublicUserDto> acceptFriendRequest(
             @PathVariable Long id, @PathVariable Long requestId) {
-        var request = userService.acceptFriendRequest(requestId, id);
+        FriendRequest request = userService.acceptFriendRequest(requestId, id);
         return ResponseEntity.ok(PublicUserDto.from(request.getSender()));
     }
 

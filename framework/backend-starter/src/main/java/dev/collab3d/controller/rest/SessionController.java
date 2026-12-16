@@ -11,6 +11,7 @@ import dev.collab3d.spi.Actor;
 import dev.collab3d.spi.JoinRequest;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -56,19 +57,13 @@ public class SessionController {
 
     @GetMapping("/{id}")
     public ResponseEntity<SessionDto> get(@PathVariable Long id) {
-        return sessionService.getById(id)
-                .map(this::toDto)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return okOrNotFound(sessionService.getById(id).map(this::toDto));
     }
 
     /** Lookup by the short code, which is what the friend pastes on the join screen. */
     @GetMapping("/code/{code}")
     public ResponseEntity<SessionDto> getByCode(@PathVariable String code) {
-        return sessionService.getByCode(code)
-                .map(this::toDto)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return okOrNotFound(sessionService.getByCode(code).map(this::toDto));
     }
 
     /**
@@ -88,10 +83,7 @@ public class SessionController {
     @GetMapping("/open/{userId}")
     public ResponseEntity<SessionDto> openSessionOf(@PathVariable Long userId) {
         rejectForeign(userId, actorResolver.currentId(), "userId");
-        return sessionService.getOpenSessionFor(userId)
-                .map(this::toDto)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
+        return okOrNotFound(sessionService.getOpenSessionFor(userId).map(this::toDto));
     }
 
     @GetMapping("/{id}/participants")
@@ -181,6 +173,11 @@ public class SessionController {
             log.warn("Recusado {}={} de um usuário autenticado como {}", field, declared, actorId);
             throw new AccessDeniedException("Você só pode agir em seu próprio nome.");
         }
+    }
+
+    private static <T> ResponseEntity<T> okOrNotFound(Optional<T> value) {
+        return value.map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     private SessionDto toDto(Session session) {
