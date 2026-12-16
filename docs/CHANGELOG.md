@@ -4,6 +4,26 @@ O formato segue uma versão por fase do plano (`docs/plano-framework-collab3d-co
 Cada fase é um marco funcional; mudanças de contrato estão marcadas como **aditivas** ou
 **de quebra**.
 
+## Refatoração em camadas (branch `feat/architecture_refactor`)
+
+### De quebra (código)
+
+- `ConfigurableJoinPolicy` e `HostFriendJoinPolicy` (`dev.collab3d.spi.defaults`) trocam o
+  argumento do construtor de `UserRepository` para a porta
+  `dev.collab3d.spi.FriendshipQuery` (`boolean areFriends(long ownerId, long friendId)`).
+  Quem só usa o bean padrão `SessionJoinPolicy` não muda; quem instancia as classes precisa
+  passar um `FriendshipQuery`.
+- `SessionCreatedEvent`, `SessionEndedEvent`, `ParticipantJoinedEvent` e
+  `ParticipantLeftEvent` saem de `dev.collab3d.session` para `dev.collab3d.spi`. Quem
+  implementa `SessionLifecycleListener` precisa ajustar os imports dos eventos.
+- `OperationKindRegistry` sai de `dev.collab3d.ws` para `dev.collab3d.service.sync`.
+
+### Correções
+
+- `apps/design-editor/backend/src/main/resources/application.properties`:
+  `spring.jpa.hibernate.ddl-auto` muda de `create-drop` para `validate` (commit `1980c6e`).
+  Um teste do app apagava as tabelas e deixava o histórico do Flyway na V3.
+
 ## Fase 3 — segurança e débitos críticos
 
 ### Aditivo
