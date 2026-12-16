@@ -52,38 +52,63 @@ public class OperationSequencer {
             return List.of();
         }
 
-        Session session = sessionRepository.findByIdForUpdate(sessionId)
-                .orElseThrow(() -> new EntityNotFoundException("Sessão não encontrada: " + sessionId));
-        if (session.getStatus() == SessionStatus.ENDED) {
-            throw new IllegalStateException("Sessão encerrada: " + sessionId);
-        }
+        Session session = lockSession(sessionId);
+        requireOpen(session);
+        SessionParticipant participant = requireActiveParticipant(sessionId, userId);
+        long nextSeq = nextSeq(sessionId);
 
-        SessionParticipant participant = participantRepository.findBySessionIdAndUserId(sessionId, userId)
+        return saveNewOperations(session, participant, inputs, nextSeq);
+    }
+
+    private Session lockSession(Long sessionId) {
+        return sessionRepository.findByIdForUpdate(sessionId)
+                .orElseThrow(() -> new EntityNotFoundException("Sessão não encontrada: " + sessionId));
+    }
+
+    private void requireOpen(Session session) {
+        if (session.getStatus() == SessionStatus.ENDED) {
+            throw new IllegalStateException("Sessão encerrada: " + session.getId());
+        }
+    }
+
+    private SessionParticipant requireActiveParticipant(Long sessionId, Long userId) {
+        return participantRepository.findBySessionIdAndUserId(sessionId, userId)
                 .filter(SessionParticipant::isActive)
                 .orElseThrow(() -> new AccessDeniedException("Participante não está conectado à sessão " + sessionId));
+    }
 
-        long nextSeq = operationRepository.findTopBySessionIdOrderBySeqDesc(sessionId)
+    private long nextSeq(Long sessionId) {
+        return operationRepository.findTopBySessionIdOrderBySeqDesc(sessionId)
                 .map(last -> last.getSeq() + 1)
                 .orElse(1L);
+    }
 
+    private List<SessionOperation> saveNewOperations(Session session, SessionParticipant participant,
+                                                     List<SessionOperationInput> inputs, long firstSeq) {
         List<SessionOperation> saved = new ArrayList<>();
+        long nextSeq = firstSeq;
         for (SessionOperationInput input : inputs) {
             // Redelivery (reconnect, retry): the op is already in the log, nothing to do.
-            if (operationRepository.existsBySessionIdAndSiteIdAndLamport(sessionId, input.siteId(), input.lamport())) {
+            if (operationRepository.existsBySessionIdAndSiteIdAndLamport(
+                    session.getId(), input.siteId(), input.lamport())) {
                 continue;
             }
-
-            SessionOperation operation = new SessionOperation();
-            operation.setSession(session);
-            operation.setSeq(nextSeq++);
-            operation.setSiteId(input.siteId());
-            operation.setLamport(input.lamport());
-            operation.setAuthor(participant.getUser());
-            operation.setKind(input.kind());
-            operation.setPayload(input.payload());
+            SessionOperation operation = toOperation(session, participant, input, nextSeq++);
             saved.add(operationRepository.save(operation));
         }
-
         return saved;
+    }
+
+    private SessionOperation toOperation(Session session, SessionParticipant participant,
+                                         SessionOperationInput input, long seq) {
+        SessionOperation operation = new SessionOperation();
+        operation.setSession(session);
+        operation.setSeq(seq);
+        operation.setSiteId(input.siteId());
+        operation.setLamport(input.lamport());
+        operation.setAuthor(participant.getUser());
+        operation.setKind(input.kind());
+        operation.setPayload(input.payload());
+        return operation;
     }
 }
