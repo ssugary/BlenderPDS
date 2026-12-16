@@ -1,5 +1,7 @@
 package dev.collab3d.config;
 
+import dev.collab3d.repository.UserRepository;
+import dev.collab3d.service.user.UserFriendshipQuery;
 import dev.collab3d.spi.FriendshipQuery;
 import dev.collab3d.spi.OperationAdmissionPolicy;
 import dev.collab3d.spi.SessionCapacityPolicy;
@@ -18,7 +20,6 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.FilterType;
-import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 /**
@@ -29,8 +30,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
  * {@code @Component}/{@code @Service}/{@code @RestController} classes (that is what the
  * controller and WebSocket tests exercise), and listing every one of them as a
  * {@code @Bean} would duplicate the wiring without adding a single testable fact. The
- * scan covers {@code dev.collab3d} and skips this package, so the framework never
- * registers its own auto-configuration twice.
+ * scan covers {@code dev.collab3d} and skips this auto-configuration class, so the
+ * framework never registers its own auto-configuration twice.
  *
  * <p>The entity and repository packages live in the starter too, so the application
  * only needs its {@code @SpringBootApplication} class — its own package is where the
@@ -38,7 +39,6 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
  */
 @AutoConfiguration
 @EnableConfigurationProperties(Collab3dProperties.class)
-@Import(JpaAuditingConfig.class)
 @ComponentScan(
         basePackages = "dev.collab3d",
         excludeFilters = @ComponentScan.Filter(
@@ -52,6 +52,13 @@ public class Collab3dAutoConfiguration {
      * to REPLACE a rule (declare a bean of the same type) instead of always adding to it;
      * the chains (List<..Policy>) do add up, one element per bean.
      */
+
+    /** Default friendship lookup; an application bean of type {@link FriendshipQuery} replaces it. */
+    @Bean
+    @ConditionalOnMissingBean
+    FriendshipQuery friendshipQuery(UserRepository userRepository) {
+        return new UserFriendshipQuery(userRepository);
+    }
 
     @Bean
     @ConditionalOnMissingBean
