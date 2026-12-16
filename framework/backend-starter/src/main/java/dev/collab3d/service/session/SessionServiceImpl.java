@@ -38,6 +38,7 @@ import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -87,12 +88,7 @@ public class SessionServiceImpl implements SessionService {
     @Transactional
     public Session createSession(Long hostId) {
         User host = findUserOrThrow(hostId);
-
-        // One open room per host: the "I am hosting" concept stays unambiguous.
-        sessionRepository.findFirstByHostIdAndStatusNot(hostId, SessionStatus.ENDED)
-                .ifPresent(open -> {
-                    throw new IllegalStateException("Este host já tem uma sessão aberta: " + open.getCode());
-                });
+        requireNoOpenSession(hostId);
 
         Session session = new Session();
         session.setHost(host);
@@ -103,17 +99,27 @@ public class SessionServiceImpl implements SessionService {
         session.setCode(generateUniqueCode());
         Session saved = sessionRepository.save(session);
 
-        // The host joins as an already created participant, but INACTIVE: the WebSocket
-        // is what marks presence. That way a created-then-abandoned room takes no seat.
+        registerHostParticipant(saved, host);
+        events.publishEvent(new SessionCreatedEvent(saved.getId(), hostId));
+        return saved;
+    }
+
+    /** One open room per host: the "I am hosting" concept stays unambiguous. */
+    private void requireNoOpenSession(Long hostId) {
+        sessionRepository.findFirstByHostIdAndStatusNot(hostId, SessionStatus.ENDED)
+                .ifPresent(open -> {
+                    throw new IllegalStateException("Este host já tem uma sessão aberta: " + open.getCode());
+                });
+    }
+
+    /** The host joins as INACTIVE: the WebSocket is what marks presence and takes a seat. */
+    private void registerHostParticipant(Session session, User host) {
         SessionParticipant participant = new SessionParticipant();
-        participant.setSession(saved);
+        participant.setSession(session);
         participant.setUser(host);
         participant.setActive(false);
         participant.setLastSeenAt(Instant.now());
         participantRepository.save(participant);
-
-        events.publishEvent(new SessionCreatedEvent(saved.getId(), hostId));
-        return saved;
     }
 
     @Override
@@ -135,7 +141,6 @@ public class SessionServiceImpl implements SessionService {
         return sessionRepository.findFirstByHostIdAndStatusNot(hostId, SessionStatus.ENDED);
     }
 
-    // saves the session on the database
     /**
      * Shorthand for a caller with nothing to prove. It stays here instead of being a
      * {@code default} method on the interface: a default method is invoked on the target,
@@ -156,19 +161,10 @@ public class SessionServiceImpl implements SessionService {
         User user = findUserOrThrow(userId);
         assertJoinable(session, user.getId(), joinRequest, false);
 
-        SessionParticipant participant = participantRepository.findBySessionIdAndUserId(sessionId, userId)
-                .orElseGet(SessionParticipant::new);
-        boolean isNewParticipant = participant.getId() == null;
-        participant.setSession(session);
-        participant.setUser(user);
-        if (isNewParticipant) {
-            participant.setActive(false);
-        }
-        participant.setLastSeenAt(Instant.now());
-        participantRepository.save(participant);
+        ParticipantUpsert upsert = upsertParticipant(session, user, false);
 
         // Joining again is idempotent and is NOT a new participation.
-        if (isNewParticipant) {
+        if (upsert.isNew()) {
             events.publishEvent(new ParticipantJoinedEvent(sessionId, userId));
         }
 
@@ -189,14 +185,7 @@ public class SessionServiceImpl implements SessionService {
         User user = findUserOrThrow(userId);
         assertJoinable(session, user.getId(), joinRequest, true);
 
-        SessionParticipant participant = participantRepository.findBySessionIdAndUserId(sessionId, userId)
-                .orElseGet(SessionParticipant::new);
-        boolean isNewParticipant = participant.getId() == null;
-        participant.setSession(session);
-        participant.setUser(user);
-        participant.setActive(true);
-        participant.setLastSeenAt(Instant.now());
-        SessionParticipant saved = participantRepository.save(participant);
+        ParticipantUpsert upsert = upsertParticipant(session, user, true);
 
         if (session.getStatus() == SessionStatus.WAITING) {
             session.setStatus(SessionStatus.ACTIVE);
@@ -204,10 +193,25 @@ public class SessionServiceImpl implements SessionService {
         }
 
         // The host's first handshake creates their participation; a reconnect does not.
-        if (isNewParticipant) {
+        if (upsert.isNew()) {
             events.publishEvent(new ParticipantJoinedEvent(sessionId, userId));
         }
-        return saved;
+        return upsert.participant();
+    }
+
+    /** Creates or updates the participant; existing rows keep their active flag on a plain join. */
+    private ParticipantUpsert upsertParticipant(Session session, User user, boolean active) {
+        SessionParticipant participant = participantRepository
+                .findBySessionIdAndUserId(session.getId(), user.getId())
+                .orElseGet(SessionParticipant::new);
+        boolean isNew = participant.getId() == null;
+        participant.setSession(session);
+        participant.setUser(user);
+        if (isNew || active) {
+            participant.setActive(active);
+        }
+        participant.setLastSeenAt(Instant.now());
+        return new ParticipantUpsert(participantRepository.save(participant), isNew);
     }
 
     @Override
@@ -330,14 +334,14 @@ public class SessionServiceImpl implements SessionService {
     public List<SessionOperation> syncSince(Long sessionId, Map<String, Integer> versionVector) {
         Map<String, Integer> vv = versionVector == null ? Map.of() : versionVector;
         List<SessionOperation> missing = new ArrayList<>();
+        int pageSize = catchUpPage();
 
         // Page through the log instead of loading it whole: the version vector is matched
         // per page, in memory (it is not mirrored in SQL), and the cursor advances by seq.
         long cursor = 0;
         while (true) {
             List<SessionOperation> page = operationRepository
-                    .findBySessionIdAndSeqGreaterThanOrderBySeq(sessionId, cursor,
-                            org.springframework.data.domain.PageRequest.of(0, catchUpPage()));
+                    .findBySessionIdAndSeqGreaterThanOrderBySeq(sessionId, cursor, PageRequest.of(0, pageSize));
             if (page.isEmpty()) {
                 return missing;
             }
@@ -345,7 +349,7 @@ public class SessionServiceImpl implements SessionService {
                     .filter(op -> op.getLamport() > vv.getOrDefault(op.getSiteId(), 0))
                     .forEach(missing::add);
             cursor = page.getLast().getSeq();
-            if (page.size() < catchUpPage()) {
+            if (page.size() < pageSize) {
                 return missing;
             }
         }
@@ -357,7 +361,7 @@ public class SessionServiceImpl implements SessionService {
         long from = seq == null ? 0L : seq;
         int size = limit > 0 ? limit : catchUpPage();
         return operationRepository.findBySessionIdAndSeqGreaterThanOrderBySeq(
-                sessionId, from, org.springframework.data.domain.PageRequest.of(0, size));
+                sessionId, from, PageRequest.of(0, size));
     }
 
     /** Same page size as the WebSocket catch-up, so a page is exactly one frame. */
@@ -368,31 +372,14 @@ public class SessionServiceImpl implements SessionService {
     @Override
     @Transactional
     public void saveSnapshot(Long sessionId, Long userId, SnapshotEnvelope envelope) {
-        if (envelope == null || envelope.state() == null || envelope.state().isNull()) {
-            throw new IllegalArgumentException("Snapshot vazio");
-        }
-        if (envelope.schemaVersion() < 1 || envelope.checksum() == null) {
-            throw new IllegalArgumentException("Snapshot sem versão de schema ou checksum");
-        }
+        validateSnapshotShape(envelope);
 
         Session session = findSessionForUpdateOrThrow(sessionId);
         Actor actor = contextFactory.actor(userId);
         SessionContext ctx = contextFactory.sessionContext(sessionId);
 
-        SnapshotPolicy policy = snapshotPolicies.stream()
-                .filter(candidate -> candidate.supports(ctx.appType()))
-                .findFirst()
-                .orElse(null);
-        if (policy == null || !policy.mayWrite(ctx, actor, envelope)) {
-            throw new AccessDeniedException("Sem permissão para gravar o snapshot da sessão " + sessionId);
-        }
-
-        String json;
-        try {
-            json = objectMapper.writeValueAsString(envelope);
-        } catch (RuntimeException ex) {
-            throw new IllegalArgumentException("Snapshot não serializável", ex);
-        }
+        SnapshotPolicy policy = requireSnapshotPolicy(ctx, actor, envelope, sessionId);
+        String json = serializeSnapshot(envelope);
         if (json.getBytes(StandardCharsets.UTF_8).length > policy.maxBytes()) {
             throw new IllegalArgumentException("Snapshot maior que " + policy.maxBytes() + " bytes");
         }
@@ -400,8 +387,45 @@ public class SessionServiceImpl implements SessionService {
         if (envelope.appType() != null && !envelope.appType().equals(session.getAppType())) {
             throw new IllegalArgumentException("Snapshot de outro app type");
         }
+        checkSnapshotPositionAndChecksum(session, envelope);
 
-        long head = operationRepository.findTopBySessionIdOrderBySeqDesc(sessionId)
+        session.setSceneSnapshot(json);
+        session.setSnapshotSeq(envelope.baseSeq());
+        session.setSnapshotVersion(envelope.schemaVersion());
+        sessionRepository.save(session);
+    }
+
+    private void validateSnapshotShape(SnapshotEnvelope envelope) {
+        if (envelope == null || envelope.state() == null || envelope.state().isNull()) {
+            throw new IllegalArgumentException("Snapshot vazio");
+        }
+        if (envelope.schemaVersion() < 1 || envelope.checksum() == null) {
+            throw new IllegalArgumentException("Snapshot sem versão de schema ou checksum");
+        }
+    }
+
+    private SnapshotPolicy requireSnapshotPolicy(SessionContext ctx, Actor actor,
+                                                 SnapshotEnvelope envelope, Long sessionId) {
+        SnapshotPolicy policy = snapshotPolicies.stream()
+                .filter(candidate -> candidate.supports(ctx.appType()))
+                .findFirst()
+                .orElse(null);
+        if (policy == null || !policy.mayWrite(ctx, actor, envelope)) {
+            throw new AccessDeniedException("Sem permissão para gravar o snapshot da sessão " + sessionId);
+        }
+        return policy;
+    }
+
+    private String serializeSnapshot(SnapshotEnvelope envelope) {
+        try {
+            return objectMapper.writeValueAsString(envelope);
+        } catch (RuntimeException ex) {
+            throw new IllegalArgumentException("Snapshot não serializável", ex);
+        }
+    }
+
+    private void checkSnapshotPositionAndChecksum(Session session, SnapshotEnvelope envelope) {
+        long head = operationRepository.findTopBySessionIdOrderBySeqDesc(session.getId())
                 .map(SessionOperation::getSeq)
                 .orElse(0L);
         if (envelope.baseSeq() > head) {
@@ -414,11 +438,6 @@ public class SessionServiceImpl implements SessionService {
         if (!SnapshotChecksums.ofState(envelope.state()).equals(envelope.checksum())) {
             throw new IllegalStateException("Checksum do snapshot não confere");
         }
-
-        session.setSceneSnapshot(json);
-        session.setSnapshotSeq(envelope.baseSeq());
-        session.setSnapshotVersion(envelope.schemaVersion());
-        sessionRepository.save(session);
     }
 
     @Override
@@ -538,5 +557,8 @@ public class SessionServiceImpl implements SessionService {
     private User findUserOrThrow(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException("Usuário não encontrado: " + userId));
+    }
+
+    private record ParticipantUpsert(SessionParticipant participant, boolean isNew) {
     }
 }
