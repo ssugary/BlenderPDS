@@ -23,7 +23,7 @@ import org.springframework.web.socket.WebSocketSession;
  * {@link WebSocketSession} is not thread-safe and several threads (one per received
  * message) may want to write at the same time.
  */
-@Slf4j // logger
+@Slf4j
 public class SessionConnection {
 
     private static final int MAX_PENDING_FRAMES = 1_000;
@@ -36,7 +36,7 @@ public class SessionConnection {
     @Getter
     private final Long userId;
 
-    private final Deque<String> pending = new ArrayDeque<>(); // pending operations done offline
+    private final Deque<String> pending = new ArrayDeque<>(); // frames queued while catching up
     private boolean catchingUp = true;
 
     public SessionConnection(WebSocketSession socket, Long sessionId, Long userId) {
@@ -51,10 +51,6 @@ public class SessionConnection {
 
     public boolean isOpen() {
         return socket.isOpen();
-    }
-
-    public Long getUserIdAttribute() {
-        return userId;
     }
 
     /** Sends right away, bypassing the queue (used by catch-up and the acks). */

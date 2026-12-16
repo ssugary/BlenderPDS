@@ -7,11 +7,6 @@ import dev.collab3d.spi.AbstractMessageTypeHandler;
 import dev.collab3d.spi.AppendedOperation;
 import dev.collab3d.spi.Delivery;
 import dev.collab3d.spi.WsMessageContext;
-import dev.collab3d.controller.websocket.FrameBatcher;
-import dev.collab3d.controller.websocket.ProtocolLimits;
-import dev.collab3d.controller.websocket.SessionConnection;
-import dev.collab3d.controller.websocket.SessionConnectionRegistry;
-import dev.collab3d.controller.websocket.WsFrames;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -104,13 +99,7 @@ public class SyncHelloHandler extends AbstractMessageTypeHandler {
                 return;
             }
 
-            List<AppendedOperation> missing = new ArrayList<>(page.size());
-            for (SessionOperation stored : page) {
-                if (stored.getLamport() > versionVector.getOrDefault(stored.getSiteId(), 0)) {
-                    missing.add(new AppendedOperation(stored.getSeq(), null,
-                            objectMapper.readTree(stored.getPayload())));
-                }
-            }
+            List<AppendedOperation> missing = missingFrom(page, versionVector);
             // A page can still be too big for one text frame: cut it by bytes before sending.
             for (List<AppendedOperation> frame : FrameBatcher.split(missing,
                     properties.sync().maxOpsPerMessage(),
@@ -124,6 +113,17 @@ public class SyncHelloHandler extends AbstractMessageTypeHandler {
                 return;
             }
         }
+    }
+
+    private List<AppendedOperation> missingFrom(List<SessionOperation> page, Map<String, Integer> versionVector) {
+        List<AppendedOperation> missing = new ArrayList<>(page.size());
+        for (SessionOperation stored : page) {
+            if (stored.getLamport() > versionVector.getOrDefault(stored.getSiteId(), 0)) {
+                missing.add(new AppendedOperation(stored.getSeq(), null,
+                        objectMapper.readTree(stored.getPayload())));
+            }
+        }
+        return missing;
     }
 
     /**

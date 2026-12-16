@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.WebSocketHandler;
 import org.springframework.web.socket.server.HandshakeInterceptor;
@@ -104,19 +106,25 @@ public class SessionHandshakeInterceptor implements HandshakeInterceptor {
      * over no principal at all.
      */
     private Long authenticatedUserId(Principal principal) {
-        if (principal instanceof AppUserDetails details) {
-            return details.id();
+        AppUserDetails details = detailsOf(principal);
+        if (details == null) {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.getPrincipal() instanceof AppUserDetails fromContext) {
+                details = fromContext;
+            }
         }
-        if (principal instanceof org.springframework.security.core.Authentication authentication
-                && authentication.getPrincipal() instanceof AppUserDetails details) {
-            return details.id();
-        }
+        return details == null ? null : details.id();
+    }
 
-        var context = org.springframework.security.core.context.SecurityContextHolder.getContext();
-        return context.getAuthentication() != null
-                && context.getAuthentication().getPrincipal() instanceof AppUserDetails details
-                ? details.id()
-                : null;
+    private AppUserDetails detailsOf(Principal principal) {
+        if (principal instanceof AppUserDetails details) {
+            return details;
+        }
+        if (principal instanceof Authentication authentication
+                && authentication.getPrincipal() instanceof AppUserDetails details) {
+            return details;
+        }
+        return null;
     }
 
     private Long parseSessionId(URI uri) {

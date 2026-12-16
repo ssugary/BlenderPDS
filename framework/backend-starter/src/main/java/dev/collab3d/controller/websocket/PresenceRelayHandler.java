@@ -3,7 +3,6 @@ package dev.collab3d.controller.websocket;
 import dev.collab3d.spi.AbstractMessageTypeHandler;
 import dev.collab3d.spi.Delivery;
 import dev.collab3d.spi.WsMessageContext;
-import dev.collab3d.controller.websocket.ProtocolLimits;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
 
@@ -40,15 +39,20 @@ public class PresenceRelayHandler extends AbstractMessageTypeHandler {
             return;
         }
 
-        JsonNode selected = root.get("selectedObjectId");
-        boolean freeOrValid = selected == null || selected.isNull()
-                || (selected.isTextual() && !selected.asText().isEmpty()
-                    && selected.asText().length() <= ProtocolLimits.MAX_ID_LENGTH);
-        if (!freeOrValid) {
+        if (!isValidSelectedObject(root.get("selectedObjectId"))) {
             return;
         }
 
         ctx.broadcaster().broadcastExcept(ctx.connectionId(), root);
+    }
+
+    private boolean isValidSelectedObject(JsonNode selected) {
+        if (selected == null || selected.isNull()) {
+            return true;
+        }
+        return selected.isTextual()
+                && !selected.asText().isEmpty()
+                && selected.asText().length() <= ProtocolLimits.MAX_ID_LENGTH;
     }
 
     private String shortString(JsonNode node) {

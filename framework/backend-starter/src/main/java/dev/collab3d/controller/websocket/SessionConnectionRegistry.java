@@ -22,12 +22,12 @@ import org.springframework.web.socket.CloseStatus;
 @Component
 public class SessionConnectionRegistry {
 
-    private final Map<Long, Map<String, SessionConnection>> bySession = new ConcurrentHashMap<>(); // what socket is connected to each session
-    private final Map<Long, Object> sessionLocks = new ConcurrentHashMap<>(); // thread safe map, lock per session
+    private final Map<Long, Map<String, SessionConnection>> bySession = new ConcurrentHashMap<>();
+    private final Map<Long, Object> sessionLocks = new ConcurrentHashMap<>();
 
     /** Runs the action with the session lock, serialising seq and send. */
     public void runLocked(Long sessionId, Runnable action) {
-        Object lock = sessionLocks.computeIfAbsent(sessionId, key -> new Object()); // creates object if absent, reads if present
+        Object lock = sessionLocks.computeIfAbsent(sessionId, key -> new Object());
         synchronized (lock) {
             action.run();
         }

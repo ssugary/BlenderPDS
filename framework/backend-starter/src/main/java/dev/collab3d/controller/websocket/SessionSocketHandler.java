@@ -17,6 +17,7 @@ import dev.collab3d.spi.SessionBroadcaster;
 import dev.collab3d.spi.SessionContext;
 import dev.collab3d.spi.WsMessageContext;
 import jakarta.persistence.EntityNotFoundException;
+import java.util.List;
 import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -103,10 +104,15 @@ public class SessionSocketHandler extends TextWebSocketHandler {
             return;
         }
 
+        dispatch(connection, handler.get(), root);
+    }
+
+    /** Runs the handler under the session lock when it persists operations, mapping errors to frames. */
+    private void dispatch(SessionConnection connection, MessageTypeHandler handler, JsonNode root) {
         try {
             WsMessageContext ctx = contextFor(connection);
-            Runnable run = () -> handler.get().handle(ctx, root);
-            if (handler.get().delivery() == Delivery.PERSISTED_OPS) {
+            Runnable run = () -> handler.handle(ctx, root);
+            if (handler.delivery() == Delivery.PERSISTED_OPS) {
                 registry.runLocked(connection.getSessionId(), run);
             } else {
                 run.run();
@@ -159,7 +165,7 @@ public class SessionSocketHandler extends TextWebSocketHandler {
         String status = null;
         try {
             status = sessionService.getById(sessionId).map(session -> session.getStatus().name()).orElse(null);
-            java.util.List<SessionParticipant> participants = sessionService.getParticipants(sessionId);
+            List<SessionParticipant> participants = sessionService.getParticipants(sessionId);
             broadcaster.broadcast(sessionId, frames.roster(sessionId, status, participants));
         } catch (EntityNotFoundException ex) {
             // The room is gone: the connections are on their way out, nothing to announce.

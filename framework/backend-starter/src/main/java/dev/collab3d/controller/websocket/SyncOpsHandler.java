@@ -6,8 +6,6 @@ import dev.collab3d.spi.AppendedOperation;
 import dev.collab3d.spi.AppendResult;
 import dev.collab3d.spi.Delivery;
 import dev.collab3d.spi.WsMessageContext;
-import dev.collab3d.controller.websocket.FrameBatcher;
-import dev.collab3d.controller.websocket.WsFrames;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

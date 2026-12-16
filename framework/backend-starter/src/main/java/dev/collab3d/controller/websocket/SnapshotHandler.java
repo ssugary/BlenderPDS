@@ -5,7 +5,6 @@ import dev.collab3d.spi.AbstractMessageTypeHandler;
 import dev.collab3d.spi.Delivery;
 import dev.collab3d.spi.SnapshotEnvelope;
 import dev.collab3d.spi.WsMessageContext;
-import dev.collab3d.controller.websocket.WsFrames;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
