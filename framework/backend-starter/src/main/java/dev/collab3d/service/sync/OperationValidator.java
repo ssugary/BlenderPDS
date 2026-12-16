@@ -1,6 +1,6 @@
 package dev.collab3d.service.sync;
 
-import dev.collab3d.autoconfigure.Collab3dProperties;
+import dev.collab3d.config.Collab3dProperties;
 import dev.collab3d.service.session.SessionOperationInput;
 import dev.collab3d.spi.InvalidOperationException;
 import dev.collab3d.spi.OperationFields;

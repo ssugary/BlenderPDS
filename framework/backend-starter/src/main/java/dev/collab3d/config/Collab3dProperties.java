@@ -1,4 +1,4 @@
-package dev.collab3d.autoconfigure;
+package dev.collab3d.config;
 
 import dev.collab3d.spi.JoinMode;
 import java.util.List;

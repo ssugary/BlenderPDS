@@ -2,7 +2,7 @@ package dev.collab3d.service.session;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.collab3d.autoconfigure.Collab3dProperties;
+import dev.collab3d.config.Collab3dProperties;
 import dev.collab3d.model.Role;
 import dev.collab3d.model.SessionStatus;
 import dev.collab3d.spi.Actor;

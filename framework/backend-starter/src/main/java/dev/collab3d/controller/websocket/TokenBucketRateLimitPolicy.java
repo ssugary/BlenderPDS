@@ -1,6 +1,6 @@
 package dev.collab3d.controller.websocket;
 
-import dev.collab3d.autoconfigure.Collab3dProperties;
+import dev.collab3d.config.Collab3dProperties;
 import dev.collab3d.spi.RateLimitPolicy;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;

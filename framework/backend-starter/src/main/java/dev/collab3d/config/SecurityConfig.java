@@ -1,4 +1,4 @@
-package dev.collab3d.security;
+package dev.collab3d.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

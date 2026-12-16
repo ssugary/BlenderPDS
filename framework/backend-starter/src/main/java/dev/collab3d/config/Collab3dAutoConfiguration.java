@@ -1,4 +1,4 @@
-package dev.collab3d.autoconfigure;
+package dev.collab3d.config;
 
 import dev.collab3d.spi.FriendshipQuery;
 import dev.collab3d.spi.OperationAdmissionPolicy;
@@ -42,7 +42,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @ComponentScan(
         basePackages = "dev.collab3d",
         excludeFilters = @ComponentScan.Filter(
-                type = FilterType.REGEX, pattern = "dev\\.collab3d\\.autoconfigure\\..*"))
+                type = FilterType.REGEX, pattern = "dev\\.collab3d\\.config\\.Collab3dAutoConfiguration"))
 @EntityScan("dev.collab3d.model")
 @EnableJpaRepositories("dev.collab3d.repository")
 public class Collab3dAutoConfiguration {

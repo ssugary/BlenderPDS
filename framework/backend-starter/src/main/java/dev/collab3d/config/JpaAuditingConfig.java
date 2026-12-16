@@ -1,4 +1,4 @@
-package dev.collab3d.autoconfigure;
+package dev.collab3d.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;

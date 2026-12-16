@@ -1,6 +1,6 @@
 package dev.collab3d.service.session;
 
-import dev.collab3d.autoconfigure.Collab3dProperties;
+import dev.collab3d.config.Collab3dProperties;
 import dev.collab3d.model.Session;
 import dev.collab3d.model.SessionOperation;
 import dev.collab3d.model.SessionParticipant;

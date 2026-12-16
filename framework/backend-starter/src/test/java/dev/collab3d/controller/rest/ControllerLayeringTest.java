@@ -8,7 +8,7 @@ import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
-import dev.collab3d.autoconfigure.Collab3dProperties;
+import dev.collab3d.config.Collab3dProperties;
 import dev.collab3d.dto.UserDto;
 import dev.collab3d.repository.UserRepository;
 import dev.collab3d.security.SecurityActorResolver;
@@ -30,9 +30,6 @@ import org.junit.jupiter.api.Test;
  * when the classes that violate them move to their target package or stop importing the
  * forbidden layer.
  *
- * <p>While step 3 (the package moves) is in progress, the config rules still accept the
- * current {@code autoconfigure} package and its properties record. The legacy names are
- * removed as soon as their packages no longer exist.
  */
 class ControllerLayeringTest {
 
@@ -45,11 +42,7 @@ class ControllerLayeringTest {
     private static final String SECURITY = "dev.collab3d.security";
     private static final String CONFIG = "dev.collab3d.config";
 
-    // Current package until step 3 moves it to config.
-    private static final String AUTOCONFIGURE = "dev.collab3d.autoconfigure";
-
     private static final String CONFIG_PROPERTIES = "dev.collab3d.config.Collab3dProperties";
-    private static final String LEGACY_CONFIG_PROPERTIES = "dev.collab3d.autoconfigure.Collab3dProperties";
 
     /** Everything in the application, without the test classes (they live in the same packages). */
     private static JavaClasses classes;
@@ -237,20 +230,13 @@ class ControllerLayeringTest {
         };
     }
 
-    /**
-     * Any config dependency except the properties record. Covers the current
-     * {@code autoconfigure} package until step 3 moves it to {@code config}.
-     */
+    /** Any config dependency except the properties record and its nested records. */
     private static DescribedPredicate<JavaClass> forbiddenConfigDependency() {
         return new DescribedPredicate<>("config classes other than Collab3dProperties") {
             @Override
             public boolean test(JavaClass javaClass) {
-                boolean inConfig = inPackage(javaClass, CONFIG) || inPackage(javaClass, AUTOCONFIGURE);
-                if (!inConfig) {
-                    return false;
-                }
-                return !isPropertiesOrNested(javaClass, CONFIG_PROPERTIES)
-                        && !isPropertiesOrNested(javaClass, LEGACY_CONFIG_PROPERTIES);
+                return inPackage(javaClass, CONFIG)
+                        && !isPropertiesOrNested(javaClass, CONFIG_PROPERTIES);
             }
         };
     }

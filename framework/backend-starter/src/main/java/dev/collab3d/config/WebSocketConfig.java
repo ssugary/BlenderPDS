@@ -1,6 +1,6 @@
-package dev.collab3d.ws;
+package dev.collab3d.config;
 
-import dev.collab3d.autoconfigure.Collab3dProperties;
+import dev.collab3d.config.Collab3dProperties;
 import dev.collab3d.controller.websocket.SessionHandshakeInterceptor;
 import dev.collab3d.controller.websocket.SessionSocketHandler;
 import lombok.RequiredArgsConstructor;

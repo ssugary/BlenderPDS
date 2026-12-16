@@ -2,7 +2,7 @@ package dev.collab3d.controller.websocket;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.collab3d.autoconfigure.Collab3dProperties;
+import dev.collab3d.config.Collab3dProperties;
 import dev.collab3d.spi.JoinMode;
 import java.util.List;
 import java.util.Map;
