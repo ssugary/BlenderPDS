@@ -6,27 +6,84 @@ Cada fase é um marco funcional; mudanças de contrato estão marcadas como **ad
 
 ## Refatoração em camadas (branch `feat/architecture_refactor`)
 
+Base: `feature/chess_impl` (`4de5475`). O app de xadrez, `ConfigurableJoinPolicy`,
+`HostFriendJoinPolicy`, as migrações V1–V3, as rotas REST, os frames WebSocket e as
+propriedades `collab3d.*` já existiam nessa base; a refatoração não mudou esses contratos.
+
 ### De quebra (código)
 
-- `ConfigurableJoinPolicy` e `HostFriendJoinPolicy` (`dev.collab3d.spi.defaults`) trocam o
-  argumento do construtor de `UserRepository` para a porta
-  `dev.collab3d.spi.FriendshipQuery` (`boolean areFriends(long ownerId, long friendId)`).
-  Quem só usa o bean padrão `SessionJoinPolicy` não muda; quem instancia as classes precisa
-  passar um `FriendshipQuery`.
-- `SessionCreatedEvent`, `SessionEndedEvent`, `ParticipantJoinedEvent` e
-  `ParticipantLeftEvent` saem de `dev.collab3d.session` para `dev.collab3d.spi`. Quem
-  implementa `SessionLifecycleListener` precisa ajustar os imports dos eventos.
-- `OperationKindRegistry` sai de `dev.collab3d.ws` para `dev.collab3d.service.sync`.
+- Pacotes movidos (`de -> para`):
+  - `dev.collab3d.autoconfigure` -> `dev.collab3d.config` (`Collab3dAutoConfiguration`,
+    `Collab3dProperties`, `JpaAuditingConfig`).
+  - `dev.collab3d.security.SecurityConfig` -> `dev.collab3d.config`.
+  - `dev.collab3d.ws.WebSocketConfig` -> `dev.collab3d.config`.
+  - `dev.collab3d.api` -> `dev.collab3d.controller.rest` (`ApiExceptionHandler`,
+    `AuthController`, `SessionController`, `UserController`).
+  - `dev.collab3d.ws` -> `dev.collab3d.controller.websocket` (todos os componentes
+    WebSocket, incluindo `ProtocolLimits` e `TokenBucketRateLimitPolicy`).
+  - `dev.collab3d.ws.handler` -> `dev.collab3d.controller.websocket`
+    (`ChatRelayHandler`, `PresenceRelayHandler`, `SnapshotHandler`, `SyncHelloHandler`,
+    `SyncOpsHandler`).
+  - `dev.collab3d.ws.OperationKindRegistry` e `dev.collab3d.ws.OperationValidator` ->
+    `dev.collab3d.service.sync`.
+  - `dev.collab3d.sequencer.OperationAppender` e
+    `dev.collab3d.sequencer.OperationSequencer` -> `dev.collab3d.service.sync`.
+  - `dev.collab3d.user.UserService` e `dev.collab3d.user.UserServiceImpl` ->
+    `dev.collab3d.service.user`.
+  - `dev.collab3d.user.AuthService` e `dev.collab3d.user.AuthServiceImpl` ->
+    `dev.collab3d.service.auth`.
+  - `dev.collab3d.mail.EmailService` e `dev.collab3d.mail.EmailServiceImpl` ->
+    `dev.collab3d.service.mail`.
+  - `dev.collab3d.session` -> `dev.collab3d.service.session`
+    (`SessionContextFactory`, `SessionLifecycleDispatcher`, `SessionOperationInput`,
+    `SessionService`, `SessionServiceImpl`, `SessionStateStore`).
+  - `SessionCreatedEvent`, `SessionEndedEvent`, `ParticipantJoinedEvent` e
+    `ParticipantLeftEvent` saem de `dev.collab3d.session` para `dev.collab3d.spi`.
+  - Testes acompanham os pacotes: `dev.collab3d.api` -> `dev.collab3d.controller.rest`,
+    `dev.collab3d.ws` -> `dev.collab3d.controller.websocket`, `dev.collab3d.mail` ->
+    `dev.collab3d.service.mail`, `dev.collab3d.session` -> `dev.collab3d.service.session`,
+    `dev.collab3d.sequencer` -> `dev.collab3d.service.sync`, `dev.collab3d.user` ->
+    `dev.collab3d.service.user`.
+- `FriendshipQuery` (`dev.collab3d.spi.FriendshipQuery`, novo):
+  `ConfigurableJoinPolicy` e `HostFriendJoinPolicy` (`dev.collab3d.spi.defaults`) trocam o
+  argumento do construtor de `UserRepository` para `FriendshipQuery`
+  (`boolean areFriends(long ownerId, long friendId)`). Quem só usa o bean padrão
+  `SessionJoinPolicy` não muda; quem instancia as classes precisa passar um
+  `FriendshipQuery`.
 - `SecurityActorResolver` e `UserDetailsServiceImpl` trocam o argumento do construtor de
   `UserRepository` para `UserService` (a busca de usuário por e-mail passa pelo service).
   São beans do framework; quem usa as interfaces `ActorResolver`/`UserDetailsService` não
   muda; quem instancia as classes precisa passar um `UserService`.
 
-### Correções
+### Aditivo
+
+- `FriendshipQuery` em `dev.collab3d.spi`, com implementação padrão
+  `UserFriendshipQuery` em `dev.collab3d.service.user` registrada em
+  `Collab3dAutoConfiguration` com `@Bean @ConditionalOnMissingBean`. Uma aplicação pode
+  substituir o bean padrão declarando o seu próprio `FriendshipQuery`.
+- Teste `FriendshipQueryOverrideTest` (com `CustomFriendshipQueryConfiguration` em
+  `dev.support`) prova a substituição do bean e o uso pela política de join padrão.
+- `ControllerLayeringTest` com 12 regras ArchUnit de camadas; `SecurityActorResolverTest`.
+- Refatoração de legibilidade por área (`sync`, `session`, `user`, `REST`, `WebSocket`)
+  sem mudança de contrato, de lock ou de transação.
+
+### Correções (mudança separada da refatoração)
 
 - `apps/design-editor/backend/src/main/resources/application.properties`:
   `spring.jpa.hibernate.ddl-auto` muda de `create-drop` para `validate` (commit `1980c6e`).
-  Um teste do app apagava as tabelas e deixava o histórico do Flyway na V3.
+  Um teste do app apagava as tabelas e deixava o histórico do Flyway na V3. Esta correção
+  não faz parte da refatoração em camadas.
+
+### Dívidas registradas
+
+1. **Prioridade alta — corrida no lock de sessão** (`SessionConnectionRegistry.remove`):
+   ao remover a última conexão, o método apaga o lock da sessão em `sessionLocks`; outra
+   thread em `runLocked`/`register` pode ficar com um lock diferente para a mesma sessão.
+2. **Mapeamento de erro do snapshot** (`SnapshotHandler`): todo `IllegalArgumentException`
+   vira `SNAPSHOT_TOO_LARGE`, inclusive snapshot vazio, app type diferente ou não
+   serializável.
+3. **`docs/new-app-guide.md` ausente**: não foi criado nesta tarefa; registrado no snapshot
+   de arquitetura v0.5.
 
 ## Fase 3 — segurança e débitos críticos
 
