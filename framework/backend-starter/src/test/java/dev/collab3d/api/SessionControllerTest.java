@@ -8,12 +8,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import dev.collab3d.model.Session;
-import dev.collab3d.mail.EmailService;
+import dev.collab3d.service.mail.EmailService;
 import dev.support.LegacyIdentityConfiguration;
-import dev.collab3d.session.SessionService;
+import dev.collab3d.service.session.SessionService;
 import dev.collab3d.spi.SnapshotChecksums;
 import dev.collab3d.spi.SnapshotEnvelope;
-import dev.collab3d.user.UserService;
+import dev.collab3d.service.user.UserService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

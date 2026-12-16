@@ -2,7 +2,7 @@ package dev.collab3d.ws.handler;
 
 import dev.collab3d.autoconfigure.Collab3dProperties;
 import dev.collab3d.model.SessionOperation;
-import dev.collab3d.session.SessionService;
+import dev.collab3d.service.session.SessionService;
 import dev.collab3d.spi.AbstractMessageTypeHandler;
 import dev.collab3d.spi.AppendedOperation;
 import dev.collab3d.spi.Delivery;

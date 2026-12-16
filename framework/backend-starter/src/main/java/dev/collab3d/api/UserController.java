@@ -5,7 +5,7 @@ import dev.collab3d.dto.FriendRequestDto;
 import dev.collab3d.dto.PublicUserDto;
 import dev.collab3d.dto.UserDto;
 import dev.collab3d.security.ActorResolver;
-import dev.collab3d.user.UserService;
+import dev.collab3d.service.user.UserService;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

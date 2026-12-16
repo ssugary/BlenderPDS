@@ -3,7 +3,7 @@ package dev.collab3d;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.collab3d.model.User;
-import dev.collab3d.user.UserService;
+import dev.collab3d.service.user.UserService;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;

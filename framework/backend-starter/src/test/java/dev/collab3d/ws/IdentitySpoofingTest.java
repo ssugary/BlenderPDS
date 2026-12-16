@@ -10,14 +10,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import dev.collab3d.mail.EmailService;
+import dev.collab3d.service.mail.EmailService;
 import dev.collab3d.model.Session;
 import dev.collab3d.model.SessionOperation;
 import dev.collab3d.model.User;
 import dev.collab3d.repository.SessionOperationRepository;
 import dev.collab3d.security.AppUserDetails;
-import dev.collab3d.session.SessionService;
-import dev.collab3d.user.UserService;
+import dev.collab3d.service.session.SessionService;
+import dev.collab3d.service.user.UserService;
 import java.net.URI;
 import java.util.List;
 import java.util.concurrent.BlockingQueue;

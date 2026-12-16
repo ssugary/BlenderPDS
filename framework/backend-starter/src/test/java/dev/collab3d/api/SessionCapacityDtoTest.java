@@ -7,9 +7,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.jayway.jsonpath.JsonPath;
-import dev.collab3d.mail.EmailService;
+import dev.collab3d.service.mail.EmailService;
 import dev.support.LegacyIdentityConfiguration;
-import dev.collab3d.user.UserService;
+import dev.collab3d.service.user.UserService;
 import dev.support.CapacityTwoConfiguration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

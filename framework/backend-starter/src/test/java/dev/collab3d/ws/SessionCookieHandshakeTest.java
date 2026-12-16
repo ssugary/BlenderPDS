@@ -2,10 +2,10 @@ package dev.collab3d.ws;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.collab3d.mail.EmailService;
+import dev.collab3d.service.mail.EmailService;
 import dev.collab3d.model.Session;
-import dev.collab3d.session.SessionService;
-import dev.collab3d.user.UserService;
+import dev.collab3d.service.session.SessionService;
+import dev.collab3d.service.user.UserService;
 import java.net.CookieManager;
 import java.net.URI;
 import java.net.http.HttpClient;

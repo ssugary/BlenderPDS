@@ -1,9 +1,9 @@
 package dev.collab3d.spi;
 
-import dev.collab3d.session.ParticipantJoinedEvent;
-import dev.collab3d.session.ParticipantLeftEvent;
-import dev.collab3d.session.SessionCreatedEvent;
-import dev.collab3d.session.SessionEndedEvent;
+import dev.collab3d.spi.ParticipantJoinedEvent;
+import dev.collab3d.spi.ParticipantLeftEvent;
+import dev.collab3d.spi.SessionCreatedEvent;
+import dev.collab3d.spi.SessionEndedEvent;
 
 /**
  * Observer for the room lifecycle, so an application can react to what happened without

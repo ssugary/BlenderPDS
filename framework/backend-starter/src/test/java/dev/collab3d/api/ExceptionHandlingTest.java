@@ -10,10 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import dev.collab3d.dto.ApiErrorDto;
 import dev.collab3d.model.Session;
-import dev.collab3d.mail.EmailService;
+import dev.collab3d.service.mail.EmailService;
 import dev.support.LegacyIdentityConfiguration;
-import dev.collab3d.session.SessionService;
-import dev.collab3d.user.UserService;
+import dev.collab3d.service.session.SessionService;
+import dev.collab3d.service.user.UserService;
 import java.sql.SQLException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

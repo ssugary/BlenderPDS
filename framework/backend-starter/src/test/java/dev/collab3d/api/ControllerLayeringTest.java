@@ -12,9 +12,9 @@ import dev.collab3d.autoconfigure.Collab3dProperties;
 import dev.collab3d.dto.UserDto;
 import dev.collab3d.repository.UserRepository;
 import dev.collab3d.security.SecurityActorResolver;
-import dev.collab3d.session.SessionServiceImpl;
+import dev.collab3d.service.session.SessionServiceImpl;
 import dev.collab3d.spi.SessionLifecycleListener;
-import dev.collab3d.user.UserServiceImpl;
+import dev.collab3d.service.user.UserServiceImpl;
 import dev.collab3d.ws.SessionSocketHandler;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,10 +50,6 @@ class ControllerLayeringTest {
     // Current packages until step 3 moves them.
     private static final String API = "dev.collab3d.api";
     private static final String WS = "dev.collab3d.ws";
-    private static final String SESSION = "dev.collab3d.session";
-    private static final String SEQUENCER = "dev.collab3d.sequencer";
-    private static final String USER = "dev.collab3d.user";
-    private static final String MAIL = "dev.collab3d.mail";
     private static final String AUTOCONFIGURE = "dev.collab3d.autoconfigure";
 
     private static final String CONFIG_PROPERTIES = "dev.collab3d.config.Collab3dProperties";
@@ -87,7 +83,6 @@ class ControllerLayeringTest {
                 .check(classes);
     }
 
-    @Disabled("service -> controller: OperationAppender imports ws.OperationValidator until step 3 moves it to service.sync")
     @Test
     void servicesDoNotDependOnAdapters() {
         noClasses()
@@ -143,22 +138,30 @@ class ControllerLayeringTest {
                 .check(classes);
     }
 
-    @Disabled("spi -> repository: ConfigurableJoinPolicy and HostFriendJoinPolicy use UserRepository until step 3 introduces the FriendshipQuery port")
     @Test
-    void spiDoesNotDependOnRepositoriesOrAdapters() {
+    void spiDoesNotDependOnControllers() {
         noClasses()
                 .that().resideInAnyPackage(SPI + "..")
-                .should().dependOnClassesThat(inPackages(REPOSITORY, CONTROLLER, API, WS))
-                .because("spi is the extension point; it never depends on adapters or persistence")
+                .should().dependOnClassesThat(inPackages(CONTROLLER, API, WS))
+                .because("spi is the extension point; it never depends on adapters")
                 .check(classes);
     }
 
-    @Disabled("spi -> service: SessionLifecycleListener imports the room events until step 3 moves them to spi")
+    @Disabled("spi -> repository: ConfigurableJoinPolicy and HostFriendJoinPolicy use UserRepository until the FriendshipQuery port is introduced")
+    @Test
+    void spiDoesNotDependOnRepositories() {
+        noClasses()
+                .that().resideInAnyPackage(SPI + "..")
+                .should().dependOnClassesThat(inPackages(REPOSITORY))
+                .because("spi is the extension point; it never depends on persistence")
+                .check(classes);
+    }
+
     @Test
     void spiDoesNotDependOnServices() {
         noClasses()
                 .that().resideInAnyPackage(SPI + "..")
-                .should().dependOnClassesThat(inPackages(SERVICE, SESSION, SEQUENCER, USER, MAIL))
+                .should().dependOnClassesThat(inPackages(SERVICE))
                 .because("services depend on spi; spi must not depend on services")
                 .check(classes);
     }
@@ -193,7 +196,7 @@ class ControllerLayeringTest {
     }
 
     private static String[] servicePackages() {
-        return packages(SERVICE, SESSION, SEQUENCER, USER, MAIL);
+        return packages(SERVICE);
     }
 
     private static String[] packages(String... bases) {

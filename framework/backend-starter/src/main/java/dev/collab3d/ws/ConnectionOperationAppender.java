@@ -1,6 +1,6 @@
 package dev.collab3d.ws;
 
-import dev.collab3d.sequencer.OperationAppender;
+import dev.collab3d.service.sync.OperationAppender;
 import dev.collab3d.spi.Actor;
 import dev.collab3d.spi.AppendResult;
 import dev.collab3d.spi.SessionOperationAppender;

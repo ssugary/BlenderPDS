@@ -1,11 +1,11 @@
 package dev.collab3d.ws;
 
 import dev.collab3d.model.SessionParticipant;
-import dev.collab3d.sequencer.OperationAppender;
-import dev.collab3d.session.SessionContextFactory;
-import dev.collab3d.session.SessionEndedEvent;
-import dev.collab3d.session.SessionService;
-import dev.collab3d.session.SessionStateStore;
+import dev.collab3d.service.sync.OperationAppender;
+import dev.collab3d.service.session.SessionContextFactory;
+import dev.collab3d.spi.SessionEndedEvent;
+import dev.collab3d.service.session.SessionService;
+import dev.collab3d.service.session.SessionStateStore;
 import dev.collab3d.spi.Actor;
 import dev.collab3d.spi.Delivery;
 import dev.collab3d.spi.InvalidMessageException;

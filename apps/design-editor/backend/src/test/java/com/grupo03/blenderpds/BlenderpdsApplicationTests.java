@@ -2,7 +2,7 @@ package com.grupo03.blenderpds;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.collab3d.ws.OperationKindRegistry;
+import dev.collab3d.service.sync.OperationKindRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

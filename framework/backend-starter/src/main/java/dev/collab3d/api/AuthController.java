@@ -2,7 +2,7 @@ package dev.collab3d.api;
 
 import dev.collab3d.dto.LoginDto;
 import dev.collab3d.dto.UserDto;
-import dev.collab3d.user.AuthService;
+import dev.collab3d.service.auth.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;

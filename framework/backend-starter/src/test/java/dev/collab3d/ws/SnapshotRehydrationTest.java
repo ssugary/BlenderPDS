@@ -3,14 +3,14 @@ package dev.collab3d.ws;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import dev.collab3d.mail.EmailService;
+import dev.collab3d.service.mail.EmailService;
 import dev.collab3d.model.Session;
 import dev.collab3d.model.SessionOperation;
 import dev.collab3d.repository.SessionOperationRepository;
-import dev.collab3d.session.SessionService;
+import dev.collab3d.service.session.SessionService;
 import dev.collab3d.spi.SnapshotChecksums;
 import dev.collab3d.spi.SnapshotEnvelope;
-import dev.collab3d.user.UserService;
+import dev.collab3d.service.user.UserService;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;

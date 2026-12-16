@@ -1,6 +1,6 @@
 package dev.collab3d.ws.handler;
 
-import dev.collab3d.session.SessionService;
+import dev.collab3d.service.session.SessionService;
 import dev.collab3d.spi.AbstractMessageTypeHandler;
 import dev.collab3d.spi.Delivery;
 import dev.collab3d.spi.SnapshotEnvelope;

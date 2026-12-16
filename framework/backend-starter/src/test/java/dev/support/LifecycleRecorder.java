@@ -1,9 +1,9 @@
 package dev.support;
 
-import dev.collab3d.session.ParticipantJoinedEvent;
-import dev.collab3d.session.ParticipantLeftEvent;
-import dev.collab3d.session.SessionCreatedEvent;
-import dev.collab3d.session.SessionEndedEvent;
+import dev.collab3d.spi.ParticipantJoinedEvent;
+import dev.collab3d.spi.ParticipantLeftEvent;
+import dev.collab3d.spi.SessionCreatedEvent;
+import dev.collab3d.spi.SessionEndedEvent;
 import dev.collab3d.spi.SessionLifecycleListener;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;

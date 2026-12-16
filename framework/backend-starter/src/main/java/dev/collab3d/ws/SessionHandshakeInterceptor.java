@@ -1,7 +1,7 @@
 package dev.collab3d.ws;
 
 import dev.collab3d.security.AppUserDetails;
-import dev.collab3d.session.SessionService;
+import dev.collab3d.service.session.SessionService;
 import dev.collab3d.spi.JoinRequest;
 import jakarta.persistence.EntityNotFoundException;
 import java.net.URI;

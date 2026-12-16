@@ -6,7 +6,7 @@ import dev.collab3d.dto.SessionJoinDto;
 import dev.collab3d.dto.SessionParticipantDto;
 import dev.collab3d.model.Session;
 import dev.collab3d.security.ActorResolver;
-import dev.collab3d.session.SessionService;
+import dev.collab3d.service.session.SessionService;
 import dev.collab3d.spi.Actor;
 import dev.collab3d.spi.JoinRequest;
 import jakarta.validation.Valid;
