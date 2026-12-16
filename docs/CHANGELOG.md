@@ -4,6 +4,26 @@ O formato segue uma versão por fase do plano (`docs/plano-framework-collab3d-co
 Cada fase é um marco funcional; mudanças de contrato estão marcadas como **aditivas** ou
 **de quebra**.
 
+## App design de interiores colaborativo (`apps/interior-design`)
+
+### Aditivo
+
+- Novo app `apps/interior-design` (backend na porta 8082, web/Vite na 5174) sobre o
+  framework, sem mudanças no framework nem nos apps existentes.
+- Kinds do domínio `interior`: `add_item`, `set_transform`, `set_finish`, `remove_item`
+  (tombstone) e `set_room`, com validadores no servidor e definições no cliente lendo os
+  mesmos contratos `contracts/interior-design/*.cases.json`.
+- `InteriorAdmissionPolicy`: `set_room` e `add_item` liberados para qualquer participante
+  (todo usuário pode redimensionar a sala); `set_transform`/`set_finish` exigem item
+  existente e não removido; `remove_item` exige que o item já tenha sido adicionado.
+- Catálogo estático (12 móveis e 6 materiais) compartilhado por projeção 3D, planta 2D e
+  validação; estado do app com registro fixo `room` e itens LWW por campo.
+- Snapshot com `appType=interior` e checksum canônico SHA-256, enviado pelo host a cada
+  15 s e ao sair; o cliente restaura com `restoreSnapshot` antes do catch-up.
+- Presença via `PresenceChannel` com `{selectedItemId: string | null}` e nickname no
+  `siteId`; heartbeat e limpeza ao sair/fechar.
+- `apps/interior-design/backend` adicionado como módulo do `pom.xml` da raiz.
+
 ## Refatoração em camadas (branch `feat/architecture_refactor`)
 
 Base: `feature/chess_impl` (`4de5475`). O app de xadrez, `ConfigurableJoinPolicy`,

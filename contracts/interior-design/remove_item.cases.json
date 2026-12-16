@@ -1,0 +1,67 @@
+{
+  "app": "interior-design",
+  "kind": "remove_item",
+  "valid": [
+    {
+      "description": "remove o móvel pelo id",
+      "operation": {
+        "id": { "lamport": 1, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "remove_item",
+        "itemId": "item-1"
+      }
+    },
+    {
+      "description": "id com hífen e sublinhado",
+      "operation": {
+        "id": { "lamport": 2, "siteId": "site-b" },
+        "author": "site-b",
+        "deps": [],
+        "kind": "remove_item",
+        "itemId": "mesa_jantar-2"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "reason": "sem itemId",
+      "operation": {
+        "id": { "lamport": 3, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "remove_item"
+      }
+    },
+    {
+      "reason": "itemId com espaço",
+      "operation": {
+        "id": { "lamport": 4, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "remove_item",
+        "itemId": "item 1"
+      }
+    },
+    {
+      "reason": "itemId numérico",
+      "operation": {
+        "id": { "lamport": 5, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "remove_item",
+        "itemId": 42
+      }
+    },
+    {
+      "reason": "itemId reservado da sala",
+      "operation": {
+        "id": { "lamport": 6, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "remove_item",
+        "itemId": "room"
+      }
+    }
+  ]
+}

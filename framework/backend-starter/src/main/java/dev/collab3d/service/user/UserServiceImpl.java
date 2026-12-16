@@ -243,18 +243,21 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<FriendRequest> getPendingFriendRequests(Long userId) {
         findOrThrow(userId);
         return friendRequestRepository.findByReceiverIdOrderByCreatedAtDesc(userId);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<FriendRequest> getSentFriendRequests(Long userId) {
         findOrThrow(userId);
         return friendRequestRepository.findBySenderIdOrderByCreatedAtDesc(userId);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<User> getFriendList(Long userId) {
         return List.copyOf(findOrThrow(userId).getFriendList());
     }

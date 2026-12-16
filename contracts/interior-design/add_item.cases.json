@@ -1,0 +1,163 @@
+{
+  "app": "interior-design",
+  "kind": "add_item",
+  "valid": [
+    {
+      "description": "sofá no centro da sala com acabamento em tecido",
+      "operation": {
+        "id": { "lamport": 1, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "add_item",
+        "itemId": "item-1",
+        "catalogId": "sofa",
+        "transform": {
+          "position": [0, 0, 0],
+          "rotation": [0, 0, 0],
+          "scale": [1, 1, 1]
+        },
+        "finish": { "color": "#8c7b6b", "materialId": "fabric" }
+      }
+    },
+    {
+      "description": "TV com material de vidro e posição nas bordas permitidas",
+      "operation": {
+        "id": { "lamport": 2, "siteId": "site-b" },
+        "author": "site-b",
+        "deps": [],
+        "kind": "add_item",
+        "itemId": "tv_sala-2",
+        "catalogId": "tv",
+        "transform": {
+          "position": [-9.5, 0, 9.25],
+          "rotation": [0, 3.14159, 0],
+          "scale": [1.5, 1, 1.5]
+        },
+        "finish": { "color": "#2b2d42", "materialId": "glass" }
+      }
+    },
+    {
+      "description": "luminária suspensa dentro da altura máxima",
+      "operation": {
+        "id": { "lamport": 3, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "add_item",
+        "itemId": "lamp-1",
+        "catalogId": "lamp",
+        "transform": {
+          "position": [1, 4.5, -1],
+          "rotation": [0, 0, 0],
+          "scale": [0.5, 2, 0.5]
+        },
+        "finish": { "color": "#f4d35e", "materialId": "metal" }
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "reason": "catálogo inexistente",
+      "operation": {
+        "id": { "lamport": 4, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "add_item",
+        "itemId": "item-1",
+        "catalogId": "spaceship",
+        "transform": { "position": [0, 0, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+        "finish": { "color": "#8c7b6b", "materialId": "fabric" }
+      }
+    },
+    {
+      "reason": "material inexistente",
+      "operation": {
+        "id": { "lamport": 5, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "add_item",
+        "itemId": "item-1",
+        "catalogId": "sofa",
+        "transform": { "position": [0, 0, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+        "finish": { "color": "#8c7b6b", "materialId": "lava" }
+      }
+    },
+    {
+      "reason": "cor fora do formato #rrggbb",
+      "operation": {
+        "id": { "lamport": 6, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "add_item",
+        "itemId": "item-1",
+        "catalogId": "sofa",
+        "transform": { "position": [0, 0, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+        "finish": { "color": "red", "materialId": "fabric" }
+      }
+    },
+    {
+      "reason": "itemId com caractere inseguro",
+      "operation": {
+        "id": { "lamport": 7, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "add_item",
+        "itemId": "Item 1!",
+        "catalogId": "sofa",
+        "transform": { "position": [0, 0, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+        "finish": { "color": "#8c7b6b", "materialId": "fabric" }
+      }
+    },
+    {
+      "reason": "itemId reservado da sala",
+      "operation": {
+        "id": { "lamport": 8, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "add_item",
+        "itemId": "room",
+        "catalogId": "sofa",
+        "transform": { "position": [0, 0, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+        "finish": { "color": "#8c7b6b", "materialId": "fabric" }
+      }
+    },
+    {
+      "reason": "posição y acima da altura máxima",
+      "operation": {
+        "id": { "lamport": 9, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "add_item",
+        "itemId": "item-1",
+        "catalogId": "sofa",
+        "transform": { "position": [0, 6, 0], "rotation": [0, 0, 0], "scale": [1, 1, 1] },
+        "finish": { "color": "#8c7b6b", "materialId": "fabric" }
+      }
+    },
+    {
+      "reason": "escala zero",
+      "operation": {
+        "id": { "lamport": 10, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "add_item",
+        "itemId": "item-1",
+        "catalogId": "sofa",
+        "transform": { "position": [0, 0, 0], "rotation": [0, 0, 0], "scale": [0, 1, 1] },
+        "finish": { "color": "#8c7b6b", "materialId": "fabric" }
+      }
+    },
+    {
+      "reason": "transform sem rotação",
+      "operation": {
+        "id": { "lamport": 11, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "add_item",
+        "itemId": "item-1",
+        "catalogId": "sofa",
+        "transform": { "position": [0, 0, 0], "scale": [1, 1, 1] },
+        "finish": { "color": "#8c7b6b", "materialId": "fabric" }
+      }
+    }
+  ]
+}

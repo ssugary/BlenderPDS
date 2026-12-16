@@ -1,0 +1,143 @@
+{
+  "app": "interior-design",
+  "kind": "set_room",
+  "valid": [
+    {
+      "description": "sala padrão clara com piso de madeira clara",
+      "operation": {
+        "id": { "lamport": 1, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_room",
+        "width": 5,
+        "depth": 4,
+        "height": 2.7,
+        "wallColor": "#f1eee8",
+        "floorColor": "#d9c3a5",
+        "floorMaterialId": "light_wood"
+      }
+    },
+    {
+      "description": "sala grande com piso escuro",
+      "operation": {
+        "id": { "lamport": 2, "siteId": "site-b" },
+        "author": "site-b",
+        "deps": [],
+        "kind": "set_room",
+        "width": 20,
+        "depth": 2,
+        "height": 5,
+        "wallColor": "#334455",
+        "floorColor": "#221100",
+        "floorMaterialId": "dark_wood"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "reason": "largura abaixo do mínimo",
+      "operation": {
+        "id": { "lamport": 3, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_room",
+        "width": 1.5,
+        "depth": 4,
+        "height": 2.7,
+        "wallColor": "#f1eee8",
+        "floorColor": "#d9c3a5",
+        "floorMaterialId": "light_wood"
+      }
+    },
+    {
+      "reason": "profundidade acima do máximo",
+      "operation": {
+        "id": { "lamport": 4, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_room",
+        "width": 5,
+        "depth": 21,
+        "height": 2.7,
+        "wallColor": "#f1eee8",
+        "floorColor": "#d9c3a5",
+        "floorMaterialId": "light_wood"
+      }
+    },
+    {
+      "reason": "altura abaixo do mínimo",
+      "operation": {
+        "id": { "lamport": 5, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_room",
+        "width": 5,
+        "depth": 4,
+        "height": 1.5,
+        "wallColor": "#f1eee8",
+        "floorColor": "#d9c3a5",
+        "floorMaterialId": "light_wood"
+      }
+    },
+    {
+      "reason": "altura acima do máximo",
+      "operation": {
+        "id": { "lamport": 6, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_room",
+        "width": 5,
+        "depth": 4,
+        "height": 6,
+        "wallColor": "#f1eee8",
+        "floorColor": "#d9c3a5",
+        "floorMaterialId": "light_wood"
+      }
+    },
+    {
+      "reason": "cor da parede inválida",
+      "operation": {
+        "id": { "lamport": 7, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_room",
+        "width": 5,
+        "depth": 4,
+        "height": 2.7,
+        "wallColor": "#zzzzzz",
+        "floorColor": "#d9c3a5",
+        "floorMaterialId": "light_wood"
+      }
+    },
+    {
+      "reason": "material do piso desconhecido",
+      "operation": {
+        "id": { "lamport": 8, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_room",
+        "width": 5,
+        "depth": 4,
+        "height": 2.7,
+        "wallColor": "#f1eee8",
+        "floorColor": "#d9c3a5",
+        "floorMaterialId": "carpet"
+      }
+    },
+    {
+      "reason": "largura não numérica",
+      "operation": {
+        "id": { "lamport": 9, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_room",
+        "width": "5",
+        "depth": 4,
+        "height": 2.7,
+        "wallColor": "#f1eee8",
+        "floorColor": "#d9c3a5",
+        "floorMaterialId": "light_wood"
+      }
+    }
+  ]
+}

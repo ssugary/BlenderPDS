@@ -23,6 +23,7 @@
 		<module>framework/backend-starter</module>
 		<module>apps/design-editor/backend</module>
 		<module>apps/chess/backend</module>
+		<module>apps/interior-design/backend</module>
 	</modules>
 
 	<properties>
