@@ -147,7 +147,6 @@ class ControllerLayeringTest {
                 .check(classes);
     }
 
-    @Disabled("spi -> repository: ConfigurableJoinPolicy and HostFriendJoinPolicy use UserRepository until the FriendshipQuery port is introduced")
     @Test
     void spiDoesNotDependOnRepositories() {
         noClasses()

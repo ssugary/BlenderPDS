@@ -6,8 +6,8 @@ import static org.mockito.Mockito.when;
 
 import dev.collab3d.model.Role;
 import dev.collab3d.model.SessionStatus;
-import dev.collab3d.repository.UserRepository;
 import dev.collab3d.spi.Actor;
+import dev.collab3d.spi.FriendshipQuery;
 import dev.collab3d.spi.JoinDecision;
 import dev.collab3d.spi.JoinMode;
 import dev.collab3d.spi.JoinRequest;
@@ -27,7 +27,7 @@ class ConfigurableJoinPolicyTest {
     private static final long FRIEND = 8L;
     private static final long STRANGER = 9L;
 
-    private final UserRepository userRepository = mock(UserRepository.class);
+    private final FriendshipQuery friendshipQuery = mock(FriendshipQuery.class);
     private final SessionContext active =
             new SessionContext(1L, "chess", SessionStatus.ACTIVE, HOST, List.of(HOST), 0L);
     private final SessionContext ended =
@@ -35,7 +35,7 @@ class ConfigurableJoinPolicyTest {
 
     @Test
     void friendModeLetsTheHostAndAFriendOfTheHostIn() {
-        when(userRepository.areFriends(HOST, FRIEND)).thenReturn(true);
+        when(friendshipQuery.areFriends(HOST, FRIEND)).thenReturn(true);
         ConfigurableJoinPolicy policy = policy(JoinMode.FRIEND, List.of());
 
         assertThat(policy.decide(active, actor(HOST), JoinRequest.none()).allowed()).isTrue();
@@ -80,7 +80,7 @@ class ConfigurableJoinPolicyTest {
 
     @Test
     void codeModeDoesNotAcceptFriendshipAsASubstituteForTheCode() {
-        when(userRepository.areFriends(HOST, FRIEND)).thenReturn(true);
+        when(friendshipQuery.areFriends(HOST, FRIEND)).thenReturn(true);
         ConfigurableJoinPolicy policy = policy(JoinMode.CODE, List.of());
 
         assertThat(policy.decide(active, actor(FRIEND), JoinRequest.none()).code()).isEqualTo("CODE_REQUIRED");
@@ -126,7 +126,7 @@ class ConfigurableJoinPolicyTest {
     }
 
     private ConfigurableJoinPolicy policy(JoinMode mode, List<Long> allowedUserIds) {
-        return new ConfigurableJoinPolicy(mode, allowedUserIds, userRepository);
+        return new ConfigurableJoinPolicy(mode, allowedUserIds, friendshipQuery);
     }
 
     private Actor actor(long userId) {

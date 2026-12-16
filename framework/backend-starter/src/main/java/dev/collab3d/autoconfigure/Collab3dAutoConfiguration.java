@@ -1,6 +1,6 @@
 package dev.collab3d.autoconfigure;
 
-import dev.collab3d.repository.UserRepository;
+import dev.collab3d.spi.FriendshipQuery;
 import dev.collab3d.spi.OperationAdmissionPolicy;
 import dev.collab3d.spi.SessionCapacityPolicy;
 import dev.collab3d.spi.SessionJoinPolicy;
@@ -77,9 +77,9 @@ public class Collab3dAutoConfiguration {
      */
     @Bean
     @ConditionalOnMissingBean(SessionJoinPolicy.class)
-    SessionJoinPolicy sessionJoinPolicy(Collab3dProperties properties, UserRepository userRepository) {
+    SessionJoinPolicy sessionJoinPolicy(Collab3dProperties properties, FriendshipQuery friendshipQuery) {
         Collab3dProperties.Session.Join join = properties.session().join();
-        return new ConfigurableJoinPolicy(join.mode(), join.allowedUserIds(), userRepository);
+        return new ConfigurableJoinPolicy(join.mode(), join.allowedUserIds(), friendshipQuery);
     }
 
     @Bean

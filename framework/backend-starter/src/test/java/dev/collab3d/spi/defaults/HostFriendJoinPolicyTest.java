@@ -6,8 +6,8 @@ import static org.mockito.Mockito.when;
 
 import dev.collab3d.model.Role;
 import dev.collab3d.model.SessionStatus;
-import dev.collab3d.repository.UserRepository;
 import dev.collab3d.spi.Actor;
+import dev.collab3d.spi.FriendshipQuery;
 import dev.collab3d.spi.JoinDecision;
 import dev.collab3d.spi.JoinRequest;
 import dev.collab3d.spi.SessionContext;
@@ -22,8 +22,8 @@ class HostFriendJoinPolicyTest {
     private static final long FRIEND = 8L;
     private static final long STRANGER = 9L;
 
-    private final UserRepository userRepository = mock(UserRepository.class);
-    private final HostFriendJoinPolicy policy = new HostFriendJoinPolicy(userRepository);
+    private final FriendshipQuery friendshipQuery = mock(FriendshipQuery.class);
+    private final HostFriendJoinPolicy policy = new HostFriendJoinPolicy(friendshipQuery);
     private final SessionContext active =
             new SessionContext(1L, "design", SessionStatus.ACTIVE, HOST, List.of(HOST), 0L);
 
@@ -34,7 +34,7 @@ class HostFriendJoinPolicyTest {
 
     @Test
     void letsAFriendOfTheHostIn() {
-        when(userRepository.areFriends(HOST, FRIEND)).thenReturn(true);
+        when(friendshipQuery.areFriends(HOST, FRIEND)).thenReturn(true);
 
         assertThat(policy.decide(active, actor(FRIEND), JoinRequest.none()).allowed()).isTrue();
     }

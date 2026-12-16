@@ -1,8 +1,8 @@
 package dev.collab3d.spi.defaults;
 
 import dev.collab3d.model.SessionStatus;
-import dev.collab3d.repository.UserRepository;
 import dev.collab3d.spi.Actor;
+import dev.collab3d.spi.FriendshipQuery;
 import dev.collab3d.spi.JoinDecision;
 import dev.collab3d.spi.JoinMode;
 import dev.collab3d.spi.JoinRequest;
@@ -31,10 +31,10 @@ public class ConfigurableJoinPolicy implements SessionJoinPolicy {
     private final List<Long> allowedUserIds;
     private final SessionJoinPolicy friendRule;
 
-    public ConfigurableJoinPolicy(JoinMode mode, List<Long> allowedUserIds, UserRepository userRepository) {
+    public ConfigurableJoinPolicy(JoinMode mode, List<Long> allowedUserIds, FriendshipQuery friendshipQuery) {
         this.mode = Objects.requireNonNull(mode, "join mode");
         this.allowedUserIds = allowedUserIds == null ? List.of() : List.copyOf(allowedUserIds);
-        this.friendRule = new HostFriendJoinPolicy(userRepository);
+        this.friendRule = new HostFriendJoinPolicy(friendshipQuery);
     }
 
     @Override

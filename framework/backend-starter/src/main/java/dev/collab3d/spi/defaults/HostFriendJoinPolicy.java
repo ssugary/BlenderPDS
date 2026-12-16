@@ -1,8 +1,8 @@
 package dev.collab3d.spi.defaults;
 
 import dev.collab3d.model.SessionStatus;
-import dev.collab3d.repository.UserRepository;
 import dev.collab3d.spi.Actor;
+import dev.collab3d.spi.FriendshipQuery;
 import dev.collab3d.spi.JoinDecision;
 import dev.collab3d.spi.JoinRequest;
 import dev.collab3d.spi.SessionContext;
@@ -20,7 +20,7 @@ import org.springframework.http.HttpStatus;
 @RequiredArgsConstructor
 public class HostFriendJoinPolicy implements SessionJoinPolicy {
 
-    private final UserRepository userRepository;
+    private final FriendshipQuery friendshipQuery;
 
     @Override
     public JoinDecision decide(SessionContext ctx, Actor joiner, JoinRequest request) {
@@ -32,7 +32,7 @@ public class HostFriendJoinPolicy implements SessionJoinPolicy {
             return JoinDecision.allow();
         }
 
-        if (!userRepository.areFriends(ctx.hostId(), joiner.userId())) {
+        if (!friendshipQuery.areFriends(ctx.hostId(), joiner.userId())) {
             return JoinDecision.deny(HttpStatus.FORBIDDEN, "NOT_FRIEND",
                     "Só amigos do host podem entrar nesta sessão");
         }
