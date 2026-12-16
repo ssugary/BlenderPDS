@@ -1,6 +1,8 @@
 package dev.collab3d.ws;
 
 import dev.collab3d.autoconfigure.Collab3dProperties;
+import dev.collab3d.controller.websocket.SessionHandshakeInterceptor;
+import dev.collab3d.controller.websocket.SessionSocketHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
