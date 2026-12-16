@@ -17,6 +17,10 @@ Cada fase é um marco funcional; mudanças de contrato estão marcadas como **ad
   `ParticipantLeftEvent` saem de `dev.collab3d.session` para `dev.collab3d.spi`. Quem
   implementa `SessionLifecycleListener` precisa ajustar os imports dos eventos.
 - `OperationKindRegistry` sai de `dev.collab3d.ws` para `dev.collab3d.service.sync`.
+- `SecurityActorResolver` e `UserDetailsServiceImpl` trocam o argumento do construtor de
+  `UserRepository` para `UserService` (a busca de usuário por e-mail passa pelo service).
+  São beans do framework; quem usa as interfaces `ActorResolver`/`UserDetailsService` não
+  muda; quem instancia as classes precisa passar um `UserService`.
 
 ### Correções
 
