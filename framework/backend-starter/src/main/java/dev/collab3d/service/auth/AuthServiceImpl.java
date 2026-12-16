@@ -1,7 +1,6 @@
 package dev.collab3d.service.auth;
 
 import dev.collab3d.model.User;
-import dev.collab3d.service.auth.AuthService;
 import dev.collab3d.service.user.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;

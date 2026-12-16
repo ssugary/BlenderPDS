@@ -3,9 +3,9 @@ package dev.collab3d.service.user;
 import dev.collab3d.model.FriendRequest;
 import dev.collab3d.model.User;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import java.util.Optional;
 
 /**
  * Accounts and friendships: registration with e-mail confirmation, profile reads and

@@ -1,7 +1,6 @@
 package dev.collab3d.service.mail;
 
 import dev.collab3d.model.User;
-import dev.collab3d.service.mail.EmailService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Value;

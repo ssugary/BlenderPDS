@@ -9,7 +9,6 @@ import dev.collab3d.repository.FriendRequestRepository;
 import dev.collab3d.repository.UserRepository;
 import dev.collab3d.service.mail.EmailService;
 import dev.collab3d.service.session.SessionService;
-import dev.collab3d.service.user.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.Duration;
 import java.time.Instant;
@@ -18,6 +17,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -59,17 +60,22 @@ public class UserServiceImpl implements UserService {
         user.setEmailVerified(false);
         User created = create(user, rawPassword);
 
-        // The token is generated and the e-mail is sent INSIDE the transaction: if
-        // SMTP fails, nothing is persisted and the client gets the error instead of a
-        // registration that is orphaned and can never be confirmed.
+        sendConfirmation(created);
+        return created;
+    }
+
+    /**
+     * The token is generated and the e-mail is sent INSIDE the transaction: if SMTP
+     * fails, nothing is persisted and the client gets the error instead of a
+     * registration that is orphaned and can never be confirmed.
+     */
+    private void sendConfirmation(User user) {
         EmailConfirmationToken token = new EmailConfirmationToken();
         token.setToken(UUID.randomUUID().toString());
-        token.setUser(created);
+        token.setUser(user);
         token.setExpiresAt(Instant.now().plus(CONFIRM_TOKEN_TTL));
         confirmationTokenRepository.save(token);
-        emailService.sendConfirmationEmail(created, token.getToken());
-
-        return created;
+        emailService.sendConfirmationEmail(user, token.getToken());
     }
 
     @Override
@@ -115,8 +121,7 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    public org.springframework.data.domain.Page<User> searchByNickname(
-            String nickname, org.springframework.data.domain.Pageable pageable) {
+    public Page<User> searchByNickname(String nickname, Pageable pageable) {
         return userRepository.findByNicknameContainingIgnoreCase(nickname, pageable);
     }
 
@@ -153,22 +158,25 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void delete(Long id) {
         User user = findOrThrow(id);
-        // user_friends FK: Hibernate deletes on its own the rows where the user is the
-        // OWNER (user_id), but the ones where they are the FRIEND (friend_id) stay —
-        // remove the user from every friend's list first, otherwise the DELETE violates
-        // the constraint.
+        removeFromFriendsLists(user);
+        friendRequestRepository.deleteBySenderId(user.getId());
+        friendRequestRepository.deleteByReceiverId(user.getId());
+        confirmationTokenRepository.deleteByUser(user);
+        sessionService.deleteAllForUser(user.getId());
+        userRepository.delete(user);
+    }
+
+    /**
+     * user_friends FK: Hibernate deletes on its own the rows where the user is the
+     * OWNER (user_id), but the ones where they are the FRIEND (friend_id) stay —
+     * remove the user from every friend's list first, otherwise the DELETE violates
+     * the constraint.
+     */
+    private void removeFromFriendsLists(User user) {
         for (User friend : Set.copyOf(user.getFriendList())) {
             friend.getFriendList().remove(user);
             userRepository.save(friend);
         }
-        // friend_requests.sender_id/receiver_id FK
-        friendRequestRepository.deleteBySenderId(user.getId());
-        friendRequestRepository.deleteByReceiverId(user.getId());
-        // email_confirm_tokens.user_id FK: without this the delete violates the constraint
-        confirmationTokenRepository.deleteByUser(user);
-        // sessions/session_participants/session_operations.user_id FK
-        sessionService.deleteAllForUser(user.getId());
-        userRepository.delete(user);
     }
 
     // ---------------- Friend requests ----------------
@@ -181,6 +189,14 @@ public class UserServiceImpl implements UserService {
         }
         User sender = findOrThrow(senderId);
         User receiver = findOrThrow(receiverId);
+        requireNoExistingLink(senderId, receiverId, sender, receiver);
+        FriendRequest request = new FriendRequest();
+        request.setSender(sender);
+        request.setReceiver(receiver);
+        return friendRequestRepository.save(request);
+    }
+
+    private void requireNoExistingLink(Long senderId, Long receiverId, User sender, User receiver) {
         if (sender.getFriendList().contains(receiver)) {
             throw new IllegalStateException("Usuários já são amigos");
         }
@@ -191,10 +207,6 @@ public class UserServiceImpl implements UserService {
             throw new IllegalStateException(
                     "Este usuário já te enviou um pedido — aceite o pedido dele em vez de enviar outro");
         }
-        FriendRequest request = new FriendRequest();
-        request.setSender(sender);
-        request.setReceiver(receiver);
-        return friendRequestRepository.save(request);
     }
 
     @Override
