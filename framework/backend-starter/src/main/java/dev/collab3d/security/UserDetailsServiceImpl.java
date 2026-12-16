@@ -1,7 +1,7 @@
 package dev.collab3d.security;
 
 import dev.collab3d.model.User;
-import dev.collab3d.repository.UserRepository;
+import dev.collab3d.service.user.UserService;
 import dev.collab3d.security.UserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -20,11 +20,11 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class UserDetailsServiceImpl implements UserDetailsService {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
 
     @Override
     public UserDetails loadUserByUsername(String email) {
-        User u = userRepository.findByEmail(email)
+        User u = userService.getByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado: " + email));
 
         // The principal carries the domain id: every route and every operation can use

@@ -119,7 +119,6 @@ class ControllerLayeringTest {
                 .check(classes);
     }
 
-    @Disabled("security -> repository: SecurityActorResolver and UserDetailsServiceImpl use UserRepository until step 3 routes them through a service")
     @Test
     void securityOnlyDependsOnServiceModelAndSpi() {
         noClasses()

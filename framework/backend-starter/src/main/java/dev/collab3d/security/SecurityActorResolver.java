@@ -1,7 +1,7 @@
 package dev.collab3d.security;
 
 import dev.collab3d.model.User;
-import dev.collab3d.repository.UserRepository;
+import dev.collab3d.service.user.UserService;
 import dev.collab3d.spi.Actor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class SecurityActorResolver implements ActorResolver {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
 
     @Override
     public Actor current() {
@@ -38,7 +38,7 @@ public class SecurityActorResolver implements ActorResolver {
             return details.toActor();
         }
 
-        User user = userRepository.findByEmail(authentication.getName())
+        User user = userService.getByEmail(authentication.getName())
                 .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Not authenticated"));
         return new Actor(user.getId(), user.getNickname(), user.getRole());
     }
