@@ -1,0 +1,234 @@
+@startuml framework-hotspots
+' collab3d — pontos variáveis (hot-spots) do framework e quem os implementa.
+' Fonte: framework/backend-starter/src/main/java/dev/collab3d e apps/*/backend (classes reais).
+
+title collab3d — contratos dos pontos variáveis e implementações
+
+left to right direction
+skinparam shadowing false
+skinparam classFontName Arial
+skinparam classFontSize 11
+skinparam classAttributeFontName Arial
+skinparam classAttributeFontSize 10
+skinparam packageFontName Arial
+skinparam packageFontSize 12
+skinparam ArrowColor #2F5597
+skinparam ArrowFontColor #5A5A5A
+skinparam nodesep 24
+skinparam ranksep 55
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #5A5A5A
+  HeaderBackgroundColor #E8EDF5
+}
+skinparam interface {
+  BackgroundColor #FFFFFF
+  BorderColor #2F5597
+  HeaderBackgroundColor #E8EDF5
+}
+skinparam note {
+  BackgroundColor #E8EDF5
+  BorderColor #5A5A5A
+}
+hide empty members
+hide circle
+
+package "HS1 · admissão, estado e snapshot" as hs1 {
+
+  interface OperationAdmissionPolicy {
+    + admit(ctx, actor, operation, state): Optional<RejectReason>
+    + supports(appType): boolean
+  }
+
+  interface SessionStateReducer {
+    + initial(ctx): S
+    + reduce(current, operation, seq): S
+    + stateType(): Class<S>
+  }
+
+  interface SessionStateView {
+    + get(type): Optional<S>
+  }
+
+  interface SnapshotPolicy {
+    + mayWrite(ctx, actor, snapshot): boolean
+    + maxBytes(): int
+    + compactionThresholdOps(): OptionalLong
+  }
+
+  class AdmitAllPolicy {
+    + admit(...) → empty
+  }
+
+  class ChessAdmissionPolicy #E8EDF5 {
+    + supports(appType) → "chess"
+  }
+
+  class ChessStateReducer #E8EDF5 {
+    + stateType(): ChessState
+  }
+
+  class HostOnlySnapshotPolicy {
+    - maxBytes: int
+  }
+
+  class ChessRules <<utility>> #E8EDF5 {
+    {method} isLegal / apply / square / resigned
+  }
+
+  class ChessState <<record>> #E8EDF5 {
+    - board, sideToMove, castling
+    - enPassant, halfmove, result
+  }
+}
+
+package "HS2 · tipos de frame" as hs2 {
+
+  interface MessageTypeHandler {
+    + type(): String
+    + delivery(): Delivery
+    + handle(ctx, payload): void
+  }
+
+  abstract class AbstractMessageTypeHandler {
+    + handle(ctx, payload) <<final>>
+    # validate / authorize / execute
+  }
+
+  enum Delivery {
+    PERSISTED_OPS
+    RELAY_EPHEMERAL
+    UNICAST_REPLY
+  }
+}
+
+package "HS3 · tipos de operação" as hs3 {
+
+  interface OperationKindValidator {
+    + kind(): String
+    + validate(operation): void
+  }
+
+  class MoveKindValidator #E8EDF5 {
+    + kind() → "move"
+  }
+
+  class ResignKindValidator #E8EDF5 {
+    + kind() → "resign"
+  }
+
+  class AddObjectKindValidator #F2F2F2 {
+    + kind() → "add_object"
+  }
+
+  class RemoveObjectKindValidator #F2F2F2 {
+    + kind() → "remove_object"
+  }
+
+  class SetTransformKindValidator #F2F2F2 {
+    + kind() → "set_transform"
+  }
+
+  class SetMeshKindValidator #F2F2F2 {
+    + kind() → "set_mesh"
+  }
+
+  class ChangeColorKindValidator #F2F2F2 {
+    + kind() → "change_color"
+  }
+}
+
+package "HS5 · entrada na sessão" as hs5 {
+
+  interface SessionJoinPolicy {
+    + decide(ctx, joiner, request): JoinDecision
+    + supports(appType): boolean
+  }
+
+  interface SessionCapacityPolicy {
+    + maxParticipants(ctx): int
+    + supports(appType): boolean
+  }
+
+  interface SessionVisibilityPolicy {
+    + visibleTo(ctx, viewer): boolean
+    + supports(appType): boolean
+  }
+
+  class ConfigurableJoinPolicy {
+    - mode: JoinMode
+    - friendRule: SessionJoinPolicy
+  }
+
+  class HostFriendJoinPolicy {
+    - userRepository
+  }
+
+  class FixedCapacityPolicy {
+    - maxParticipants: int
+  }
+
+  class AlwaysVisiblePolicy {
+    + visibleTo(...) → true
+  }
+}
+
+' ---------- realizações: default do framework ----------
+AdmitAllPolicy ..|> OperationAdmissionPolicy
+HostOnlySnapshotPolicy ..|> SnapshotPolicy
+AbstractMessageTypeHandler ..|> MessageTypeHandler
+ConfigurableJoinPolicy ..|> SessionJoinPolicy
+HostFriendJoinPolicy ..|> SessionJoinPolicy
+FixedCapacityPolicy ..|> SessionCapacityPolicy
+AlwaysVisiblePolicy ..|> SessionVisibilityPolicy
+
+' ---------- realizações: xadrez ----------
+ChessAdmissionPolicy ..|> OperationAdmissionPolicy
+ChessStateReducer ..|> SessionStateReducer
+MoveKindValidator ..|> OperationKindValidator
+ResignKindValidator ..|> OperationKindValidator
+
+' ---------- realizações: editor ----------
+AddObjectKindValidator ..|> OperationKindValidator
+RemoveObjectKindValidator ..|> OperationKindValidator
+SetTransformKindValidator ..|> OperationKindValidator
+SetMeshKindValidator ..|> OperationKindValidator
+ChangeColorKindValidator ..|> OperationKindValidator
+
+' ---------- colisões internas ao hot-spot ----------
+ConfigurableJoinPolicy o--> HostFriendJoinPolicy : "modo FRIEND"
+ChessAdmissionPolicy ..> ChessState : "state.get(ChessState.class)"
+ChessAdmissionPolicy ..> ChessRules : "isLegal"
+ChessStateReducer ..> ChessRules : "apply / resigned"
+ChessAdmissionPolicy ..> SessionStateView
+
+note right of OperationAdmissionPolicy
+  Padrão AdmitAllPolicy (CRDT puro).
+  O xadrez substitui por ChessAdmissionPolicy:
+  vez, legalidade e partida viva.
+  Chamada em OperationAppender, sob o lock.
+end note
+
+note bottom of SessionStateReducer
+  Sem reducer declarado o servidor não
+  interpreta o log (editor). Com reducer,
+  SessionStateStore reconstrói do log e
+  avança em ordem de seq.
+end note
+
+note bottom of ConfigurableJoinPolicy
+  collab3d.session.join.mode =
+  friend | code | open | allowlist.
+  O xadrez usa code sem escrever classe.
+end note
+
+legend right
+  <b>Legenda</b>
+  Branco: padrão do framework (<i>dev.collab3d.spi.defaults</i>)
+  Azul-claro: implementação do xadrez (<i>com.grupo03.chess</i>)
+  Cinza: implementação do editor (<i>com.grupo03.blenderpds.kinds</i>)
+  <b>Linha tracejada com triângulo vazio</b>: implementa o contrato (realização)
+  <b>Losango vazio</b>: composição/delegação entre implementações
+end legend
+
+@enduml

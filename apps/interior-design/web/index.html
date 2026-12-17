@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Design de Interiores Colaborativo</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body, #root { margin: 0; height: 100%; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; background: #16161a; color: #f1f1f4; }
+    body { overflow: hidden; }
+    button, select, input { font: inherit; }
+    button {
+      padding: 6px 10px;
+      background: #2e2e36;
+      color: #fff;
+      border: 1px solid #5a5a66;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #3d3d48; border-color: #e8863a; }
+    button:disabled { opacity: 0.45; cursor: default; }
+    input, select {
+      padding: 5px 7px;
+      background: #14141a;
+      color: #eee;
+      border: 1px solid #3a3a44;
+      border-radius: 5px;
+    }
+    h1, h2, h3 { margin: 0; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/Main.tsx"></script>
+</body>
+</html>

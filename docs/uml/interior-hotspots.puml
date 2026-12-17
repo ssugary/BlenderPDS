@@ -1,0 +1,300 @@
+@startuml interior-hotspots
+' collab3d — hotspots do backend usados pelo app de design de interiores.
+' Fonte: framework/backend-starter/src/main/java/dev/collab3d e
+' apps/interior-design/backend (classes reais).
+
+title interior-design — hotspots do backend usados pelo app
+
+left to right direction
+skinparam shadowing false
+skinparam classFontName Arial
+skinparam classFontSize 11
+skinparam classAttributeFontName Arial
+skinparam classAttributeFontSize 10
+skinparam packageFontName Arial
+skinparam packageFontSize 12
+skinparam ArrowColor #2F5597
+skinparam ArrowFontColor #5A5A5A
+skinparam nodesep 24
+skinparam ranksep 55
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #5A5A5A
+  HeaderBackgroundColor #E8EDF5
+}
+skinparam interface {
+  BackgroundColor #FFFFFF
+  BorderColor #2F5597
+  HeaderBackgroundColor #E8EDF5
+}
+skinparam note {
+  BackgroundColor #E8EDF5
+  BorderColor #5A5A5A
+}
+hide empty members
+hide circle
+
+package "HS1 · admissão, estado e snapshot" as hs1 {
+
+  interface OperationAdmissionPolicy {
+    + admit(ctx, actor, operation, state): Optional<RejectReason>
+    + supports(appType): boolean
+  }
+
+  interface SessionStateReducer<S> {
+    + initial(ctx): S
+    + reduce(current, operation, seq): S
+    + stateType(): Class<S>
+  }
+
+  interface SessionStateView {
+    + get(type): Optional<S>
+  }
+
+  interface SnapshotPolicy {
+    + mayWrite(ctx, actor, snapshot): boolean
+    + maxBytes(): int
+    + compactionThresholdOps(): OptionalLong
+  }
+
+  class InteriorAdmissionPolicy #DCEEFF {
+    + supports(appType) → "interior"
+    + admit(ctx, actor, op, state)
+    - requireKnown(state, op)
+    - requirePresent(state, op)
+  }
+
+  class "Reducer (InteriorReplayConfiguration)" as InteriorReducer #DCEEFF {
+    + initial(ctx): InteriorState
+    + reduce(current, operation, seq)
+    + stateType(): InteriorState
+  }
+
+  class InteriorState #DCEEFF {
+    + addItem(itemId, catalogId, stamp)
+    + removeItem(itemId, stamp)
+    + hasItem(itemId): boolean
+    + isPresent(itemId): boolean
+  }
+
+  class InteriorCatalog <<utility>> #DCEEFF {
+    {static} ITEM_IDS / MATERIAL_IDS
+    {static} hasItem(id) / hasMaterial(id)
+  }
+
+  class HostOnlySnapshotPolicy {
+    - maxBytes: int
+  }
+}
+
+package "HS2 · tipos de frame (herdados do framework)" as hs2 {
+
+  interface MessageTypeHandler {
+    + type(): String
+    + delivery(): Delivery
+    + handle(ctx, payload): void
+  }
+
+  abstract class AbstractMessageTypeHandler {
+    + handle(ctx, payload) <<final>>
+    # validate / authorize / execute
+  }
+
+  enum Delivery {
+    PERSISTED_OPS
+    RELAY_EPHEMERAL
+    UNICAST_REPLY
+  }
+
+  class SyncOpsHandler
+  class SyncHelloHandler
+  class SnapshotHandler
+  class PresenceRelayHandler
+  class ChatRelayHandler
+}
+
+package "HS3 · tipos de operação" as hs3 {
+
+  interface OperationKindValidator {
+    + kind(): String
+    + validate(operation): void
+  }
+
+  class AddItemKindValidator #DCEEFF {
+    + kind() → "add_item"
+  }
+
+  class RemoveItemKindValidator #DCEEFF {
+    + kind() → "remove_item"
+  }
+
+  class SetRoomKindValidator #DCEEFF {
+    + kind() → "set_room"
+  }
+
+  class SetTransformKindValidator #DCEEFF {
+    + kind() → "set_transform"
+  }
+
+  class SetFinishKindValidator #DCEEFF {
+    + kind() → "set_finish"
+  }
+
+  class InteriorPayloads <<utility>> #DCEEFF {
+    {static} itemId / catalogId / transform
+    {static} finish / roomNumber / color / materialId
+  }
+}
+
+package "HS5 · entrada na sessão (herdados do framework)" as hs5 {
+
+  interface SessionJoinPolicy {
+    + decide(ctx, joiner, request): JoinDecision
+    + supports(appType): boolean
+  }
+
+  interface SessionCapacityPolicy {
+    + maxParticipants(ctx): int
+    + supports(appType): boolean
+  }
+
+  interface SessionVisibilityPolicy {
+    + visibleTo(ctx, viewer): boolean
+    + supports(appType): boolean
+  }
+
+  class ConfigurableJoinPolicy {
+    - mode: JoinMode
+    - friendRule: SessionJoinPolicy
+  }
+
+  class HostFriendJoinPolicy
+  class FixedCapacityPolicy {
+    - maxParticipants: int
+  }
+  class AlwaysVisiblePolicy
+
+  interface FriendshipQuery {
+    + areFriends(ownerId, friendId): boolean
+  }
+
+  class UserFriendshipQuery
+}
+
+package "Rate limit (herdado do framework)" as rl {
+
+  interface RateLimitPolicy {
+    + allow(connectionId, messageType): boolean
+    + release(connectionId): void
+    + supports(appType): boolean
+  }
+
+  class TokenBucketRateLimitPolicy
+}
+
+' ---------- realizações: contratos usados pelo interior ----------
+InteriorAdmissionPolicy ..|> OperationAdmissionPolicy
+InteriorReducer ..|> SessionStateReducer
+HostOnlySnapshotPolicy ..|> SnapshotPolicy
+AbstractMessageTypeHandler ..|> MessageTypeHandler
+SyncOpsHandler --|> AbstractMessageTypeHandler
+SyncHelloHandler --|> AbstractMessageTypeHandler
+SnapshotHandler --|> AbstractMessageTypeHandler
+PresenceRelayHandler --|> AbstractMessageTypeHandler
+ChatRelayHandler --|> AbstractMessageTypeHandler
+AddItemKindValidator ..|> OperationKindValidator
+RemoveItemKindValidator ..|> OperationKindValidator
+SetRoomKindValidator ..|> OperationKindValidator
+SetTransformKindValidator ..|> OperationKindValidator
+SetFinishKindValidator ..|> OperationKindValidator
+ConfigurableJoinPolicy ..|> SessionJoinPolicy
+HostFriendJoinPolicy ..|> SessionJoinPolicy
+FixedCapacityPolicy ..|> SessionCapacityPolicy
+AlwaysVisiblePolicy ..|> SessionVisibilityPolicy
+UserFriendshipQuery ..|> FriendshipQuery
+TokenBucketRateLimitPolicy ..|> RateLimitPolicy
+
+' ---------- dependências entre implementações ----------
+InteriorAdmissionPolicy ..> SessionStateView : "state.get(InteriorState.class)"
+InteriorAdmissionPolicy ..> InteriorState : "hasItem / isPresent"
+InteriorReducer ..> InteriorState : "addItem / removeItem"
+AddItemKindValidator ..> InteriorPayloads
+RemoveItemKindValidator ..> InteriorPayloads
+SetRoomKindValidator ..> InteriorPayloads
+SetTransformKindValidator ..> InteriorPayloads
+SetFinishKindValidator ..> InteriorPayloads
+InteriorPayloads ..> InteriorCatalog : "hasItem / hasMaterial"
+ConfigurableJoinPolicy o--> HostFriendJoinPolicy : "mode = FRIEND"
+HostFriendJoinPolicy ..> FriendshipQuery
+
+note right of OperationAdmissionPolicy
+  O interior substitui o padrão AdmitAllPolicy
+  por InteriorAdmissionPolicy (@Component,
+  supports("interior")).
+  Regras por kind:
+  add_item / set_room → sempre admitido
+  remove_item → item já adicionado (hasItem)
+  set_transform / set_finish → item presente
+  Códigos: STATE_UNAVAILABLE, ITEM_NOT_FOUND,
+  ITEM_REMOVED. Chamada em OperationAppender,
+  sob o lock da sessão.
+end note
+
+note bottom of SessionStateReducer
+  Único reducer declarado no app:
+  bean SessionStateReducer<InteriorState> em
+  InteriorReplayConfiguration.
+  Dobra add_item / remove_item em InteriorState
+  (stamps add/remove, tombstone por Stamp).
+  set_room, set_transform e set_finish são no-op.
+  Sem reducer o servidor não interpreta o log.
+end note
+
+note bottom of HostOnlySnapshotPolicy
+  Política padrão mantida: só o host grava
+  scene_snapshot. maxBytes vem de
+  collab3d.snapshot.max-bytes.
+  O service valida checksum e baseSeq.
+end note
+
+note bottom of TokenBucketRateLimitPolicy
+  Bean padrão do framework; o interior não
+  declara RateLimitPolicy próprio.
+  sync_ops e sync_hello são isentos.
+end note
+
+note right of SyncOpsHandler
+  O interior não declara nenhum
+  MessageTypeHandler: usa os 5 handlers
+  padrão do framework (sync_ops, sync_hello,
+  scene_snapshot, presence, chat).
+  HS2 sem troca; HS4 não existe no server.
+end note
+
+note right of ConfigurableJoinPolicy
+  collab3d.session.join.mode = friend
+  (application.properties).
+  Em FRIEND delega a HostFriendJoinPolicy:
+  entra o host ou amigo do host.
+  O código da sala continua aceito pelo
+  SessionServiceImpl como atalho.
+end note
+
+note bottom of FixedCapacityPolicy
+  collab3d.session.max-participants = 4
+  (application.properties).
+end note
+
+legend right
+  <b>Legenda</b>
+  Branco: padrão do framework usado sem troca
+  Azul-claro: implementação do interior-design
+  (<i>com.grupo03.interior</i>)
+  <b>Linha tracejada com triângulo vazio</b>: implementa o contrato (realização)
+  <b>Losango vazio</b>: composição/delegação entre implementações
+  <b>Fora do diagrama (hotspots opcionais sem bean no interior)</b>:
+  AdmitAllPolicy (substituída), MessageValidator,
+  SnapshotCodec e ServerOperationEmitter.
+end legend
+
+@enduml

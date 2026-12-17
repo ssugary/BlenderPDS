@@ -1,0 +1,92 @@
+{
+  "app": "interior-design",
+  "kind": "set_finish",
+  "valid": [
+    {
+      "description": "laca colorida",
+      "operation": {
+        "id": { "lamport": 1, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_finish",
+        "itemId": "item-1",
+        "color": "#e63946",
+        "materialId": "lacquer"
+      }
+    },
+    {
+      "description": "vidro com cor clara",
+      "operation": {
+        "id": { "lamport": 2, "siteId": "site-b" },
+        "author": "site-b",
+        "deps": [],
+        "kind": "set_finish",
+        "itemId": "tv-1",
+        "color": "#a8dadc",
+        "materialId": "glass"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "reason": "cor sem cerquilha",
+      "operation": {
+        "id": { "lamport": 3, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_finish",
+        "itemId": "item-1",
+        "color": "e63946",
+        "materialId": "lacquer"
+      }
+    },
+    {
+      "reason": "cor curta demais",
+      "operation": {
+        "id": { "lamport": 4, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_finish",
+        "itemId": "item-1",
+        "color": "#abc",
+        "materialId": "lacquer"
+      }
+    },
+    {
+      "reason": "cor com maiúsculas",
+      "operation": {
+        "id": { "lamport": 5, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_finish",
+        "itemId": "item-1",
+        "color": "#E63946",
+        "materialId": "lacquer"
+      }
+    },
+    {
+      "reason": "material desconhecido",
+      "operation": {
+        "id": { "lamport": 6, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_finish",
+        "itemId": "item-1",
+        "color": "#e63946",
+        "materialId": "marble"
+      }
+    },
+    {
+      "reason": "itemId longo demais",
+      "operation": {
+        "id": { "lamport": 7, "siteId": "site-a" },
+        "author": "site-a",
+        "deps": [],
+        "kind": "set_finish",
+        "itemId": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "color": "#e63946",
+        "materialId": "lacquer"
+      }
+    }
+  ]
+}
